@@ -1,0 +1,791 @@
+import React from 'react';
+import { Equipment, Property, SmartMeter } from '../../types';
+
+interface FormData {
+  equipment: {
+    name: string;
+    type: string;
+    propertyId: string;
+    status: string;
+    purchaseDate: string;
+    warrantyEndDate: string;
+  };
+  maintenance: {
+    equipmentId: string;
+    propertyId: string;
+    description: string;
+    date: string;
+    cost: number;
+    status: string;
+  };
+  smartMeter: {
+    meterNumber: string;
+    meterType: 'water' | 'electricity';
+    propertyId: string;
+    protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet';
+    port: string;
+    baudRate: number;
+    slaveId: number;
+    ipAddress: string;
+    deviceAddress: string;
+  };
+  meterReading: {
+    meterId: string;
+    meterNumber: string;
+    meterType: 'water' | 'electricity';
+    propertyId: string;
+    readingValue: number;
+    readingDate: string;
+    readingType: 'auto' | 'manual' | 'remote';
+  };
+  meterReadingRule: {
+    name: string;
+    meterId: string;
+    propertyId: string;
+    meterType: 'water' | 'electricity';
+    readingTime: string;
+    cycle: 'daily' | 'weekly' | 'monthly';
+    weekDay: number;
+    monthDay: number;
+    useLastDay: boolean;
+    active: boolean;
+  };
+}
+
+interface EquipmentModalProps {
+  isOpen: boolean;
+  modalType: 'equipment' | 'maintenance' | 'smart-meter' | 'meter-reading' | 'meter-reading-rule';
+  editingItem: unknown;
+  formData: FormData;
+  equipment: Equipment[];
+  properties: Property[];
+  smartMeters: SmartMeter[];
+  activeSmartMeterTab: string;
+  onChange: (e: React.ChangeEvent<unknown>) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  onClose: () => void;
+}
+
+const EquipmentModal: React.FC<EquipmentModalProps> = ({
+  isOpen,
+  modalType,
+  editingItem,
+  formData,
+  equipment,
+  properties,
+  smartMeters,
+  activeSmartMeterTab,
+  onChange,
+  onSubmit,
+  onClose
+}) => {
+  if (!isOpen) return null;
+
+  const getModalTitle = () => {
+    const prefix = editingItem ? '编辑' : '添加';
+    const suffix = modalType === 'equipment' ? '设备' 
+      : modalType === 'maintenance' ? '维护记录' 
+      : modalType === 'smart-meter' ? '水电表' 
+      : modalType === 'meter-reading' ? '抄表记录' 
+      : '抄表规则';
+    return `${prefix}${suffix}`;
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-semibold text-gray-800">
+            {getModalTitle()}
+          </h3>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+            ×
+          </button>
+        </div>
+        <form onSubmit={onSubmit} className="space-y-4">
+          {modalType === 'equipment' && (
+            <>
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                  设备名称
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={formData.equipment.name}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-1">
+                  类型
+                </label>
+                <input
+                  type="text"
+                  id="type"
+                  name="type"
+                  value={formData.equipment.type}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                  房源
+                </label>
+                <select
+                  id="propertyId"
+                  name="propertyId"
+                  value={formData.equipment.propertyId}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                >
+                  <option value="">请选择</option>
+                  {properties.map((property) => (
+                    <option key={property.id} value={property.id}>
+                      {property.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                  状态
+                </label>
+                <select
+                  id="status"
+                  name="status"
+                  value={formData.equipment.status}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                >
+                  <option value="正常">正常</option>
+                  <option value="需要维修">需要维修</option>
+                  <option value="已损坏">已损坏</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="purchaseDate" className="block text-sm font-medium text-gray-700 mb-1">
+                    购买日期
+                  </label>
+                  <input
+                    type="date"
+                    id="purchaseDate"
+                    name="purchaseDate"
+                    value={formData.equipment.purchaseDate}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="warrantyEndDate" className="block text-sm font-medium text-gray-700 mb-1">
+                    保修期结束日期
+                  </label>
+                  <input
+                    type="date"
+                    id="warrantyEndDate"
+                    name="warrantyEndDate"
+                    value={formData.equipment.warrantyEndDate}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {modalType === 'maintenance' && (
+            <>
+              <div>
+                <label htmlFor="equipmentId" className="block text-sm font-medium text-gray-700 mb-1">
+                  设备
+                </label>
+                <select
+                  id="equipmentId"
+                  name="equipmentId"
+                  value={formData.maintenance.equipmentId}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                >
+                  <option value="">请选择</option>
+                  {equipment.map((eq) => (
+                    <option key={eq.id} value={eq.id}>
+                      {eq.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                  房源
+                </label>
+                <select
+                  id="propertyId"
+                  name="propertyId"
+                  value={formData.maintenance.propertyId}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                >
+                  <option value="">请选择</option>
+                  {properties.map((property) => (
+                    <option key={property.id} value={property.id}>
+                      {property.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+                  描述
+                </label>
+                <textarea
+                  id="description"
+                  name="description"
+                  value={formData.maintenance.description}
+                  onChange={onChange}
+                  rows={4}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="date" className="block text-sm font-medium text-gray-700 mb-1">
+                    日期
+                  </label>
+                  <input
+                    type="date"
+                    id="date"
+                    name="date"
+                    value={formData.maintenance.date}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cost" className="block text-sm font-medium text-gray-700 mb-1">
+                    费用 (¥)
+                  </label>
+                  <input
+                    type="number"
+                    id="cost"
+                    name="cost"
+                    value={formData.maintenance.cost}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                  状态
+                </label>
+                <select
+                  id="status"
+                  name="status"
+                  value={formData.maintenance.status}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                >
+                  <option value="待处理">待处理</option>
+                  <option value="处理中">处理中</option>
+                  <option value="已完成">已完成</option>
+                </select>
+              </div>
+            </>
+          )}
+
+          {modalType === 'smart-meter' && (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="meterNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                    表编号
+                  </label>
+                  <input
+                    type="text"
+                    id="meterNumber"
+                    name="meterNumber"
+                    value={formData.smartMeter.meterNumber}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="meterType" className="block text-sm font-medium text-gray-700 mb-1">
+                    类型
+                  </label>
+                  {activeSmartMeterTab === 'electricity' || activeSmartMeterTab === 'water' || editingItem ? (
+                    <>
+                      <input
+                        type="hidden"
+                        id="meterType"
+                        name="meterType"
+                        value={formData.smartMeter.meterType}
+                      />
+                      <input
+                        type="text"
+                        value={formData.smartMeter.meterType === 'electricity' ? '电表' : '水表'}
+                        readOnly
+                        className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
+                      />
+                    </>
+                  ) : (
+                    <select
+                      id="meterType"
+                      name="meterType"
+                      value={formData.smartMeter.meterType}
+                      onChange={onChange}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    >
+                      <option value="water">水表</option>
+                      <option value="electricity">电表</option>
+                    </select>
+                  )}
+                </div>
+              </div>
+              <div>
+                <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                  绑定房号
+                </label>
+                <select
+                  id="propertyId"
+                  name="propertyId"
+                  value={formData.smartMeter.propertyId}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                >
+                  <option value="">请选择房号</option>
+                  {properties.map((property) => (
+                    <option key={property.id} value={property.id}>
+                      {property.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="protocol" className="block text-sm font-medium text-gray-700 mb-1">
+                  通信协议
+                </label>
+                <select
+                  id="protocol"
+                  name="protocol"
+                  value={formData.smartMeter.protocol}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                >
+                  <option value="modbus-rtu">Modbus RTU (485)</option>
+                  <option value="modbus-tcp">Modbus TCP</option>
+                  <option value="dlms">DLMS</option>
+                  <option value="mbus">M-Bus</option>
+                  <option value="bacnet">BACnet</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label htmlFor="port" className="block text-sm font-medium text-gray-700 mb-1">
+                    端口/地址
+                  </label>
+                  <input
+                    type="text"
+                    id="port"
+                    name="port"
+                    value={formData.smartMeter.port}
+                    onChange={onChange}
+                    placeholder={formData.smartMeter.protocol === 'modbus-rtu' ? '例如：/dev/ttyUSB0 或 COM1' : '例如：502'}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="ipAddress" className="block text-sm font-medium text-gray-700 mb-1">
+                    IP地址
+                  </label>
+                  <input
+                    type="text"
+                    id="ipAddress"
+                    name="ipAddress"
+                    value={formData.smartMeter.ipAddress}
+                    onChange={onChange}
+                    placeholder="例如：192.168.1.100"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="deviceAddress" className="block text-sm font-medium text-gray-700 mb-1">
+                    设备地址
+                  </label>
+                  <input
+                    type="text"
+                    id="deviceAddress"
+                    name="deviceAddress"
+                    value={formData.smartMeter.deviceAddress}
+                    onChange={onChange}
+                    placeholder="例如：1"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="baudRate" className="block text-sm font-medium text-gray-700 mb-1">
+                    波特率
+                  </label>
+                  <select
+                    id="baudRate"
+                    name="baudRate"
+                    value={formData.smartMeter.baudRate}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value={2400}>2400</option>
+                    <option value={4800}>4800</option>
+                    <option value={9600}>9600</option>
+                    <option value={19200}>19200</option>
+                    <option value={38400}>38400</option>
+                    <option value={57600}>57600</option>
+                    <option value={115200}>115200</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="slaveId" className="block text-sm font-medium text-gray-700 mb-1">
+                    从站地址
+                  </label>
+                  <input
+                    type="number"
+                    id="slaveId"
+                    name="slaveId"
+                    min="1"
+                    max="247"
+                    value={formData.smartMeter.slaveId}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {modalType === 'meter-reading' && (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="meterId" className="block text-sm font-medium text-gray-700 mb-1">
+                    选择表具
+                  </label>
+                  <select
+                    id="meterId"
+                    name="meterId"
+                    value={formData.meterReading.meterId}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="">请选择表具</option>
+                    {smartMeters.map((meter) => (
+                      <option key={meter.id} value={meter.id}>
+                        {meter.meterNumber} ({meter.meterType === 'water' ? '水表' : '电表'}) - {properties.find(p => p.id === meter.propertyId)?.name || '未绑定'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="meterType" className="block text-sm font-medium text-gray-700 mb-1">
+                    表类型
+                  </label>
+                  <input
+                    type="text"
+                    id="meterType"
+                    name="meterType"
+                    value={formData.meterReading.meterType === 'water' ? '水表' : '电表'}
+                    disabled
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="meterNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                    表编号
+                  </label>
+                  <input
+                    type="text"
+                    id="meterNumber"
+                    name="meterNumber"
+                    value={formData.meterReading.meterNumber}
+                    disabled
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                    房号
+                  </label>
+                  <input
+                    type="text"
+                    id="propertyId"
+                    name="propertyId"
+                    value={properties.find(p => p.id === formData.meterReading.propertyId)?.name || '未绑定'}
+                    disabled
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="readingValue" className="block text-sm font-medium text-gray-700 mb-1">
+                    抄表值
+                  </label>
+                  <input
+                    type="number"
+                    id="readingValue"
+                    name="readingValue"
+                    value={formData.meterReading.readingValue}
+                    onChange={onChange}
+                    step="0.01"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="readingDate" className="block text-sm font-medium text-gray-700 mb-1">
+                    抄表日期
+                  </label>
+                  <input
+                    type="datetime-local"
+                    id="readingDate"
+                    name="readingDate"
+                    value={formData.meterReading.readingDate}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="readingType" className="block text-sm font-medium text-gray-700 mb-1">
+                  抄表类型
+                </label>
+                <input
+                  type="text"
+                  id="readingType"
+                  name="readingType"
+                  value="人工抄表"
+                  disabled
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
+                />
+                <input
+                  type="hidden"
+                  name="readingType"
+                  value="manual"
+                />
+              </div>
+            </>
+          )}
+
+          {modalType === 'meter-reading-rule' && (
+            <>
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                  规则名称
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={formData.meterReadingRule.name}
+                  onChange={onChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="meterId" className="block text-sm font-medium text-gray-700 mb-1">
+                    选择表具
+                  </label>
+                  <select
+                    id="meterId"
+                    name="meterId"
+                    value={formData.meterReadingRule.meterId}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="">请选择表具</option>
+                    {smartMeters.map((meter) => (
+                      <option key={meter.id} value={meter.id}>
+                        {meter.meterNumber} ({meter.meterType === 'water' ? '水表' : '电表'}) - {properties.find(p => p.id === meter.propertyId)?.name || '未绑定'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                    房号
+                  </label>
+                  <select
+                    id="propertyId"
+                    name="propertyId"
+                    value={formData.meterReadingRule.propertyId}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="">请选择房号</option>
+                    {properties.map((property) => (
+                      <option key={property.id} value={property.id}>
+                        {property.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="readingTime" className="block text-sm font-medium text-gray-700 mb-1">
+                    抄表时间
+                  </label>
+                  <input
+                    type="time"
+                    id="readingTime"
+                    name="readingTime"
+                    value={formData.meterReadingRule.readingTime}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cycle" className="block text-sm font-medium text-gray-700 mb-1">
+                    抄表周期
+                  </label>
+                  <select
+                    id="cycle"
+                    name="cycle"
+                    value={formData.meterReadingRule.cycle}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="daily">每天</option>
+                    <option value="weekly">每周</option>
+                    <option value="monthly">每月</option>
+                  </select>
+                </div>
+              </div>
+              
+              {formData.meterReadingRule.cycle === 'weekly' && (
+                <div className="mt-4">
+                  <label htmlFor="weekDay" className="block text-sm font-medium text-gray-700 mb-1">
+                    周几
+                  </label>
+                  <select
+                    id="weekDay"
+                    name="weekDay"
+                    value={formData.meterReadingRule.weekDay}
+                    onChange={onChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="1">周一</option>
+                    <option value="2">周二</option>
+                    <option value="3">周三</option>
+                    <option value="4">周四</option>
+                    <option value="5">周五</option>
+                    <option value="6">周六</option>
+                    <option value="7">周日</option>
+                  </select>
+                </div>
+              )}
+              
+              {formData.meterReadingRule.cycle === 'monthly' && (
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <label htmlFor="monthDay" className="block text-sm font-medium text-gray-700 mb-1">
+                      每月几日
+                    </label>
+                    <select
+                      id="monthDay"
+                      name="monthDay"
+                      value={formData.meterReadingRule.monthDay}
+                      onChange={onChange}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      disabled={formData.meterReadingRule.useLastDay}
+                    >
+                      {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
+                        <option key={day} value={day}>{day}日</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id="useLastDay"
+                      name="useLastDay"
+                      checked={formData.meterReadingRule.useLastDay}
+                      onChange={onChange}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="useLastDay" className="ml-2 block text-sm text-gray-700">
+                      使用每月最后一天
+                    </label>
+                  </div>
+                </div>
+              )}
+              
+              <div className="flex items-center mt-4">
+                <input
+                  type="checkbox"
+                  id="active"
+                  name="active"
+                  checked={formData.meterReadingRule.active}
+                  onChange={onChange}
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                />
+                <label htmlFor="active" className="ml-2 block text-sm text-gray-700">
+                  启用规则
+                </label>
+              </div>
+            </>
+          )}
+
+          <div className="flex justify-end space-x-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-blue-900 text-white rounded-md hover:bg-blue-800 transition-colors"
+            >
+              {editingItem ? '保存修改' : '添加'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default EquipmentModal;
