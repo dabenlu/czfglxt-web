@@ -7,11 +7,11 @@ export interface Property {
   address: string;
   type: string;
   area: number;
-  bedrooms: number;
-  bathrooms: number;
+  layout: string;
   status: string;
   monthlyRent: number;
   deposit: number;
+  facilities: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -24,8 +24,6 @@ export interface Tenant {
   gender: string;
   idCard: string;
   propertyId: string;
-  leaseStartDate: string;
-  leaseEndDate: string;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -161,14 +159,27 @@ export interface User {
   updatedAt: string;
 }
 
+// 新用户输入类型（不包含自动生成字段）
+export interface NewUserInput {
+  username: string;
+  password: string;
+  name: string;
+  phone: string;
+  email: string;
+  role?: UserRole;
+}
+
 // 登录状态类型
 export interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   users: User[];
+  // 软件激活状态
+  isActivated: boolean;
+  activate: (registrationCode: string) => boolean;
   login: (username: string, password: string) => boolean;
   logout: () => void;
-  addUser: (user: User) => void;
+  addUser: (user: NewUserInput) => void;
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => boolean;
   setUsers: (users: User[]) => void;

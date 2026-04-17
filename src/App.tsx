@@ -3,6 +3,7 @@ import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore';
 import { useAppStore } from './store/appStore';
 import { scheduler } from './utils/scheduler';
+import Activate from './pages/Activate';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Properties from './pages/Properties';
@@ -15,7 +16,7 @@ import BackupRestore from './pages/BackupRestore';
 import Layout from './components/Layout';
 
 const App: React.FC = () => {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, isActivated } = useAuthStore();
   const { checkContractExpiration } = useAppStore();
 
   // 应用启动时检查合同到期情况并启动调度器
@@ -29,6 +30,13 @@ const App: React.FC = () => {
     };
   }, [checkContractExpiration]);
 
+  const ActivatedRoute = ({ children }: { children: React.ReactNode }) => {
+    if (!isActivated) {
+      return <Navigate to="/activate" />;
+    }
+    return <>{children}</>;
+  };
+
   const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     if (!isAuthenticated) {
       return <Navigate to="/login" />;
@@ -39,85 +47,109 @@ const App: React.FC = () => {
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={<Login />} />
+        <Route path="/activate" element={<Activate />} />
+        <Route 
+          path="/login" 
+          element={
+            <ActivatedRoute>
+              <Login />
+            </ActivatedRoute>
+          } 
+        />
         <Route 
           path="/" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Dashboard />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <Dashboard />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
         <Route 
           path="/properties" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Properties />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <Properties />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
         <Route 
           path="/tenants" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Tenants />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <Tenants />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
         <Route 
           path="/contracts" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Contracts />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <Contracts />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
         <Route 
           path="/rent" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Rent />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <Rent />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
         <Route 
           path="/equipment" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Equipment />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <Equipment />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
         <Route 
           path="/users" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Users />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <Users />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
         <Route 
           path="/backup-restore" 
           element={
-            <ProtectedRoute>
-              <Layout>
-                <BackupRestore />
-              </Layout>
-            </ProtectedRoute>
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <BackupRestore />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
           } 
         />
 

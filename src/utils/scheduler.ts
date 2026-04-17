@@ -1,7 +1,7 @@
 // 后台定时任务系统
 import { useAppStore } from '../store/appStore';
 import { AdapterFactory } from './protocolAdapters';
-import { billingService } from './billing';
+import { generateBillsForMonth } from './billing';
 
 // 任务调度器类
 class Scheduler {
@@ -20,6 +20,9 @@ class Scheduler {
     
     // 每天检查一次是否需要生成账单
     this.scheduleTask('checkBillGeneration', this.checkBillGeneration.bind(this), 24 * 60 * 60 * 1000);
+    
+    // 每小时检查一次合同到期情况
+    this.scheduleTask('checkContractExpiration', this.checkContractExpiration.bind(this), 60 * 60 * 1000);
   }
 
   // 停止调度器
@@ -132,12 +135,20 @@ class Scheduler {
       console.log(`开始生成 ${currentMonth} 月份的账单...`);
       
       try {
-        const { utilityBills, rentReceipts } = billingService.generateBillsForMonth(currentMonth);
+        const { utilityBills, rentReceipts } = generateBillsForMonth(currentMonth);
         console.log(`账单生成完成：${utilityBills.length} 份水电费账单，${rentReceipts.length} 份房租缴费单`);
       } catch (error) {
         console.error(`生成账单过程中出错：${error instanceof Error ? error.message : '未知错误'}`);
       }
     }
+  }
+  
+  // 检查合同到期情况
+  private checkContractExpiration(): void {
+    console.log('检查合同到期情况...');
+    const { checkContractExpiration } = useAppStore.getState();
+    checkContractExpiration();
+    console.log('合同到期检查完成');
   }
 }
 

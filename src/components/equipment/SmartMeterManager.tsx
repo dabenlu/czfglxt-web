@@ -122,7 +122,6 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
               meterReadings={meterReadings}
               properties={properties}
               isAdmin={isAdmin}
-              onOpenModal={onOpenModal}
               onDelete={onDelete}
             />
           )}
@@ -131,7 +130,6 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
               smartMeters={smartMeters}
               meterReadings={meterReadings}
               properties={properties}
-              isAdmin={isAdmin}
               onAddMeterReading={onAddMeterReading}
             />
           )}

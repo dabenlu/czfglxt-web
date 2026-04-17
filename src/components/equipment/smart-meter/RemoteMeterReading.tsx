@@ -6,7 +6,6 @@ interface RemoteMeterReadingProps {
   smartMeters: SmartMeter[];
   meterReadings: MeterReading[];
   properties: Property[];
-  isAdmin: () => boolean;
   onAddMeterReading: (reading: Omit<MeterReading, 'id' | 'createdAt' | 'updatedAt'>) => void;
 }
 
@@ -14,7 +13,6 @@ const RemoteMeterReading: React.FC<RemoteMeterReadingProps> = ({
   smartMeters,
   meterReadings,
   properties,
-  isAdmin,
   onAddMeterReading
 }) => {
   const [status, setStatus] = useState<Record<string, 'idle' | 'reading' | 'success' | 'error'>>({});

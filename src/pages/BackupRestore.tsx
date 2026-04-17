@@ -64,7 +64,7 @@ const BackupRestore: React.FC = () => {
 
       setMessage({ type: 'success', text: '数据导出成功！' });
       setTimeout(() => setMessage(null), 3000);
-    } catch (error) {
+    } catch {
       setMessage({ type: 'error', text: '数据导出失败！' });
       setTimeout(() => setMessage(null), 3000);
     }
@@ -117,7 +117,7 @@ const BackupRestore: React.FC = () => {
           setMessage({ type: 'error', text: '无效的备份文件格式！' });
           setTimeout(() => setMessage(null), 3000);
         }
-      } catch (error) {
+      } catch {
         setMessage({ type: 'error', text: '数据导入失败，请检查文件格式！' });
         setTimeout(() => setMessage(null), 3000);
       } finally {
@@ -145,7 +145,7 @@ const BackupRestore: React.FC = () => {
 
         setMessage({ type: 'success', text: '数据重置成功！' });
         setTimeout(() => setMessage(null), 3000);
-      } catch (error) {
+      } catch {
         setMessage({ type: 'error', text: '数据重置失败！' });
         setTimeout(() => setMessage(null), 3000);
       }

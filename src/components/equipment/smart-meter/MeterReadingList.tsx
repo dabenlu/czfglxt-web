@@ -6,7 +6,6 @@ interface MeterReadingListProps {
   meterReadings: MeterReading[];
   properties: Property[];
   isAdmin: () => boolean;
-  onOpenModal: (type: 'smart-meter' | 'meter-reading' | 'meter-reading-rule', item?: unknown) => void;
   onDelete: (type: 'smart-meter' | 'meter-reading' | 'meter-reading-rule', id: string) => void;
 }
 
@@ -14,7 +13,6 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
   meterReadings,
   properties,
   isAdmin,
-  onOpenModal,
   onDelete
 }) => {
   const [filter, setFilter] = useState({

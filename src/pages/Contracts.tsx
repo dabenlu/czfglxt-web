@@ -223,6 +223,34 @@ const Contracts: React.FC = () => {
       }
     }
     
+    // 重置状态
+    setEditingContract(null);
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+    const endDate = new Date(today);
+    endDate.setMonth(today.getMonth() + 12);
+    endDate.setDate(endDate.getDate() - 1);
+    const endDateStr = endDate.toISOString().split('T')[0];
+    
+    // 查找标准合同模板
+    const standardTemplate = contractTemplates.find(template => template.name === '标准合同') || contractTemplates.find(template => template.name === '标准房屋租赁合同');
+    
+    setFormData({
+      propertyId: '',
+      tenantId: '',
+      contractNumber: generateContractNumber(),
+      templateId: standardTemplate?.id || '',
+      startDate: todayStr,
+      endDate: endDateStr,
+      monthlyRent: 1400,
+      deposit: 1400,
+      paymentCycle: '月付',
+      status: '草稿',
+      terms: '',
+      initialWaterMeter: 0,
+      initialElectricityMeter: 0,
+    });
+    
     setIsModalOpen(false);
   };
   
@@ -326,7 +354,7 @@ const Contracts: React.FC = () => {
     leaseMonths = Math.max(1, leaseMonths);
 
     // 生成合同内容
-    let contractContent = template.content
+    const contractContent = template.content
       .replace('{landlordName}', '房东')
       .replace('{landlordIdCard}', '123456789012345678')
       .replace('{landlordPhone}', '13800138000')
@@ -380,7 +408,7 @@ const Contracts: React.FC = () => {
         const leaseMonths = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24 * 30));
 
         // 生成合同内容
-        let contractContent = template.content
+        const contractContent = template.content
           .replace('{landlordName}', '房东')
           .replace('{landlordIdCard}', '123456789012345678')
           .replace('{landlordPhone}', '13800138000')
@@ -443,7 +471,7 @@ const Contracts: React.FC = () => {
     leaseMonths = Math.max(1, leaseMonths);
 
     // 生成合同内容
-    let contractContent = template.content
+    const contractContent = template.content
       .replace('{landlordName}', '房东')
       .replace('{landlordIdCard}', '123456789012345678')
       .replace('{landlordPhone}', '13800138000')
@@ -514,14 +542,16 @@ const Contracts: React.FC = () => {
 
       {/* 合同列表 */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+        <div className="overflow-x-auto">
+          <div className="min-w-max">
+            <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 合同编号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                房号
+                房源房号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 租户
@@ -608,7 +638,9 @@ const Contracts: React.FC = () => {
               );
             })}
           </tbody>
-        </table>
+            </table>
+          </div>
+        </div>
       </div>
 
       {/* 添加/编辑合同模态框 */}
@@ -630,8 +662,8 @@ const Contracts: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
-                      房号
-                    </label>
+                  房源房号
+                </label>
                     <select
                       id="propertyId"
                       name="propertyId"
@@ -1025,7 +1057,7 @@ const Contracts: React.FC = () => {
                 <div className="bg-gray-50 p-3 rounded-md">
                   <p><span className="font-medium">合同编号：</span>{editingContract.contractNumber}</p>
                   <p><span className="font-medium">租户：</span>{tenants.find(t => t.id === editingContract.tenantId)?.name || '未分配'}</p>
-                  <p><span className="font-medium">房号：</span>{properties.find(p => p.id === editingContract.propertyId)?.name || '未分配'}</p>
+                  <p><span className="font-medium">房源房号：</span>{properties.find(p => p.id === editingContract.propertyId)?.name || '未分配'}</p>
                   <p><span className="font-medium">租赁期限：</span>{editingContract.startDate} 至 {editingContract.endDate}</p>
                 </div>
               </div>
@@ -1087,7 +1119,7 @@ const Contracts: React.FC = () => {
                 <div className="bg-gray-50 p-3 rounded-md">
                   <p><span className="font-medium">合同编号：</span>{editingContract.contractNumber}</p>
                   <p><span className="font-medium">租户：</span>{tenants.find(t => t.id === editingContract.tenantId)?.name || '未分配'}</p>
-                  <p><span className="font-medium">房号：</span>{properties.find(p => p.id === editingContract.propertyId)?.name || '未分配'}</p>
+                  <p><span className="font-medium">房源房号：</span>{properties.find(p => p.id === editingContract.propertyId)?.name || '未分配'}</p>
                   <p><span className="font-medium">租赁期限：</span>{editingContract.startDate} 至 {editingContract.endDate}</p>
                 </div>
               </div>

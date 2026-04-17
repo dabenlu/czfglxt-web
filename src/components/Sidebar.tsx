@@ -38,27 +38,21 @@ const Sidebar: React.FC = () => {
   console.log('Sidebar - 菜单项:', menuItems);
 
   return (
-    <div className="w-64 sm:w-56 md:w-64 bg-blue-900 text-white h-full flex flex-col">
-      <div className="p-4 border-b border-blue-800">
-        <div className="flex justify-center mb-3">
-          <img src="./LOGO.svg" alt="Logo" className="w-16 h-16" />
+    <div className="w-56 sm:w-48 md:w-56 bg-blue-900 text-white flex flex-col min-h-0">
+      <div className="p-3 border-b border-blue-800">
+        <div className="flex justify-center mb-2">
+          <img src="./LOGO.svg" alt="Logo" className="w-14 h-14" />
         </div>
-        <h1 className="text-xl font-bold text-center">智能租房管理系统V1.0</h1>
+        <h1 className="text-lg font-bold text-center">DBL出租房管理系统V1.0</h1>
         {user && (
-          <div className="mt-2 text-sm text-blue-100">
+          <div className="mt-1 text-xs text-blue-100">
             <p className="text-center">欢迎，{user.name || user.username}</p>
           </div>
         )}
       </div>
-      <div className="flex-1 overflow-y-auto p-3">
-        <nav className="space-y-2">
+      <div className="flex-1 overflow-y-auto sidebar-scrollbar p-2">
+        <nav className="space-y-1">
           {menuItems.filter(item => {
-            // 调试信息
-            console.log('检查菜单项:', item.label);
-            console.log('  requireAdmin:', item.requireAdmin, 'isAdmin():', isAdmin());
-            console.log('  requireManager:', item.requireManager, 'isManager():', isManager());
-            console.log('  requireStaff:', item.requireStaff, 'isStaff():', isStaff());
-            
             // 仪表盘始终显示
             if (!item.requireAdmin && !item.requireManager && !item.requireStaff) {
               return true;
@@ -67,13 +61,12 @@ const Sidebar: React.FC = () => {
             const shouldShow = (item.requireAdmin && isAdmin()) || 
                            (item.requireManager && isManager()) || 
                            (item.requireStaff && isStaff());
-            console.log('  显示:', shouldShow);
             return shouldShow;
           }).map((item) => (
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center px-3 py-2.5 rounded-md transition-colors ${location.pathname === item.path ? 'bg-blue-800 text-white' : 'text-blue-100 hover:bg-blue-800 hover:text-white'}`}
+              className={`flex items-center px-3 py-2 rounded-md transition-colors ${location.pathname === item.path ? 'bg-blue-800 text-white' : 'text-blue-100 hover:bg-blue-800 hover:text-white'}`}
             >
               <span className="mr-3 flex-shrink-0">{item.icon}</span>
               <span className="truncate">{item.label}</span>
@@ -82,7 +75,7 @@ const Sidebar: React.FC = () => {
         </nav>
         
         {/* 退出登录按钮放在菜单区域内，靠近备份恢复按钮 */}
-        <div className="mt-4 pt-4 border-t border-blue-800">
+        <div className="mt-3 pt-3 border-t border-blue-800">
           <button
             onClick={logout}
             className="flex items-center w-full px-3 py-2 rounded-md text-blue-100 hover:bg-blue-800 hover:text-white transition-colors"

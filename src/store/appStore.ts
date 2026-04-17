@@ -2,273 +2,20 @@ import { create } from 'zustand';
 import { AppState, Property, Tenant, Equipment, RentRecord, MaintenanceRecord, Contract, UtilityBill, RentReceipt, ContractTemplate, SmartMeter, MeterReading, MeterReadingRule } from '../types';
 import { persist } from 'zustand/middleware';
 import meterStatusManager from '../utils/meterStatusManager';
-
-// 初始模拟数据
-const initialProperties: Property[] = [
-  {
-    id: '1',
-    name: '阳光公寓 101',
-    address: '北京市朝阳区阳光小区 1 号楼 101',
-    type: '公寓',
-    area: 80,
-    bedrooms: 2,
-    bathrooms: 1,
-    status: '已出租',
-    monthlyRent: 5000,
-    deposit: 10000,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    name: '阳光公寓 202',
-    address: '北京市朝阳区阳光小区 1 号楼 202',
-    type: '公寓',
-    area: 100,
-    bedrooms: 3,
-    bathrooms: 2,
-    status: '空闲',
-    monthlyRent: 6500,
-    deposit: 13000,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const initialTenants: Tenant[] = [
-  {
-    id: '1',
-    name: '张三',
-    phone: '13900139001',
-    gender: '男',
-    idCard: '110101199001011234',
-    propertyId: '1',
-    leaseStartDate: '2024-01-01',
-    leaseEndDate: '2024-12-31',
-    status: '活跃',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const initialContracts: Contract[] = [
-  {
-    id: '1',
-    propertyId: '1',
-    tenantId: '1',
-    contractNumber: 'HT2024001',
-    startDate: '2024-01-01',
-    endDate: '2024-12-31',
-    monthlyRent: 5000,
-    deposit: 10000,
-    paymentCycle: '月付',
-    status: '有效',
-    terms: '1. 租金每月1日支付\n2. 不得擅自转租\n3. 保持房屋整洁',
-    initialWaterMeter: 0,
-    initialElectricityMeter: 0,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const initialRentRecords: RentRecord[] = [
-  {
-    id: '1',
-    tenantId: '1',
-    propertyId: '1',
-    amount: 5000,
-    dueDate: '2024-01-01',
-    paymentDate: '2024-01-01',
-    status: '已支付',
-    month: '2024-01',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    tenantId: '1',
-    propertyId: '1',
-    amount: 5000,
-    dueDate: '2024-02-01',
-    paymentDate: '',
-    status: '未支付',
-    month: '2024-02',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const initialUtilityBills: UtilityBill[] = [
-  {
-    id: '1',
-    propertyId: '1',
-    tenantId: '1',
-    contractId: '1',
-    period: '2024-01',
-    startDate: '2024-01-01',
-    endDate: '2024-01-31',
-    previousWaterMeter: 0,
-    currentWaterMeter: 20,
-    previousElectricityMeter: 0,
-    currentElectricityMeter: 100,
-    electricityUsage: 100,
-    waterUsage: 20,
-    electricityRate: 1,
-    waterRate: 5,
-    electricityAmount: 100,
-    waterAmount: 100,
-    totalAmount: 200,
-    status: '已支付',
-    dueDate: '2024-02-01',
-    paymentDate: '2024-02-01',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const initialRentReceipts: RentReceipt[] = [
-  {
-    id: '1',
-    propertyId: '1',
-    tenantId: '1',
-    contractId: '1',
-    month: '2024-01',
-    periodType: 'monthly',
-    period: '2024-01',
-    propertyNumber: '101',
-    rentAmount: 5000,
-    waterUsage: 14,
-    waterRate: 5,
-    waterAmount: 70,
-    electricityUsage: 50,
-    electricityRate: 1,
-    electricityAmount: 50,
-    internetAmount: 0,
-    sanitationAmount: 0,
-    propertyFeeAmount: 0,
-    totalAmount: 5120,
-    status: '已支付',
-    issueDate: '2024-01-01',
-    paymentDate: '2024-01-01',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-// 初始合同模板数据
-const initialContractTemplates: ContractTemplate[] = [
-  {
-    id: '1',
-    name: '标准房屋租赁合同',
-    content: '房屋租赁合同\n\n甲方（出租人）：{landlordName}\n身份证号：{landlordIdCard}\n联系电话：{landlordPhone}\n\n乙方（承租人）：{tenantName}\n身份证号：{tenantIdCard}\n联系电话：{tenantPhone}\n\n根据《中华人民共和国合同法》及相关法律法规的规定，甲乙双方在平等、自愿、公平、诚实信用的基础上，就房屋租赁事宜达成如下协议：\n\n第一条 房屋基本情况\n1. 房屋坐落于：{propertyAddress}\n2. 房屋建筑面积：{propertyArea}平方米\n3. 房屋户型：{propertyType}\n4. 房屋用途：居住\n\n第二条 租赁期限\n1. 租赁期限自{startDate}起至{endDate}止，共计{leaseMonths}个月。\n2. 租赁期满，乙方如需续租，应在租赁期满前30日通知甲方，经甲方同意后，双方重新签订租赁合同。\n\n第三条 租金及支付方式\n1. 房屋月租金为人民币{monthlyRent}元（大写：{monthlyRentText}）。\n2. 租金支付方式：{paymentCycle}。\n3. 乙方应在每个支付周期的前5日内支付当期租金。\n\n第四条 押金\n1. 乙方应向甲方支付押金人民币{deposit}元（大写：{depositText}），作为房屋及设施设备的保证金。\n2. 租赁期满，乙方结清所有费用并完好归还房屋及设施设备后，甲方应在3个工作日内退还押金。\n\n第五条 相关费用\n1. 租赁期间，乙方承担以下费用：水费、电费、燃气费、上网费、卫生费、物业费等。\n2. 乙方应按时缴纳上述费用，逾期未缴造成的后果由乙方承担。\n\n第六条 房屋使用及维护\n1. 乙方应合理使用房屋及设施设备，不得损坏。\n2. 因乙方使用不当造成房屋及设施设备损坏的，乙方应负责修复或赔偿。\n3. 乙方如需对房屋进行装修或改造，应事先征得甲方同意。\n\n第七条 违约责任\n1. 甲方未按约定提供房屋的，应向乙方支付违约金。\n2. 乙方未按约定支付租金的，每逾期一日，应按日租金的5%支付违约金。\n3. 乙方擅自解除合同的，押金不予退还。\n\n第八条 争议解决\n本合同履行过程中如发生争议，双方应协商解决；协商不成的，可向房屋所在地人民法院提起诉讼。\n\n第九条 其他约定\n{otherTerms}\n\n本合同一式两份，甲乙双方各执一份，具有同等法律效力。\n\n甲方（签字）：____________________\n日期：{signDate}\n\n乙方（签字）：____________________\n日期：{signDate}'
-  },
-  {
-    id: '2',
-    name: '简易房屋租赁合同',
-    content: '房屋租赁合同\n\n出租方（甲方）：{landlordName}\n承租方（乙方）：{tenantName}\n\n一、租赁房屋\n甲方将位于{propertyAddress}的房屋出租给乙方使用。\n\n二、租赁期限\n租赁期限为{leaseMonths}个月，自{startDate}起至{endDate}止。\n\n三、租金及支付方式\n1. 月租金为人民币{monthlyRent}元。\n2. 支付方式：{paymentCycle}。\n\n四、押金\n乙方应向甲方支付押金人民币{deposit}元，租赁期满后如无违约行为，押金无息退还。\n\n五、双方权利义务\n1. 甲方应保证房屋及设施设备完好。\n2. 乙方应按时支付租金，合理使用房屋。\n3. 乙方应承担租赁期间的水电费、物业费等费用。\n\n六、违约责任\n任何一方违反本合同，应承担相应的违约责任。\n\n七、其他\n本合同一式两份，双方各执一份，自签字之日起生效。\n\n甲方签字：____________________\n日期：{signDate}\n\n乙方签字：____________________\n日期：{signDate}'
-  },
-];
-
-// 初始智能水电表数据
-const initialSmartMeters: SmartMeter[] = [
-  {
-    id: '1',
-    meterNumber: 'WATER-001',
-    meterType: 'water',
-    propertyId: '1',
-    protocol: 'modbus-rtu',
-    port: '/dev/ttyUSB0',
-    baudRate: 9600,
-    slaveId: 1,
-    status: 'online',
-    lastCheckTime: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    meterNumber: 'ELEC-001',
-    meterType: 'electricity',
-    propertyId: '1',
-    protocol: 'modbus-rtu',
-    port: '/dev/ttyUSB1',
-    slaveId: 1,
-    status: 'online',
-    lastCheckTime: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-// 初始抄表记录数据
-const initialMeterReadings: MeterReading[] = [
-  {
-    id: '1',
-    meterId: '1',
-    meterNumber: 'WATER-001',
-    meterType: 'water',
-    propertyId: '1',
-    readingValue: 20,
-    readingDate: '2024-01-31T12:00:00',
-    readingType: 'auto',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    meterId: '2',
-    meterNumber: 'ELEC-001',
-    meterType: 'electricity',
-    propertyId: '1',
-    readingValue: 100,
-    readingDate: '2024-01-31T12:00:00',
-    readingType: 'auto',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-// 初始抄表规则数据
-const initialMeterReadingRules: MeterReadingRule[] = [];
-
-const initialEquipment: Equipment[] = [
-  {
-    id: '1',
-    name: '空调',
-    type: '电器',
-    propertyId: '1',
-    status: '正常',
-    purchaseDate: '2023-01-01',
-    warrantyEndDate: '2026-01-01',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    name: '冰箱',
-    type: '电器',
-    propertyId: '1',
-    status: '正常',
-    purchaseDate: '2023-01-01',
-    warrantyEndDate: '2026-01-01',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-const initialMaintenanceRecords: MaintenanceRecord[] = [
-  {
-    id: '1',
-    equipmentId: '1',
-    propertyId: '1',
-    description: '空调清洗',
-    date: '2024-01-15',
-    cost: 200,
-    status: '已完成',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+import {
+  initialProperties,
+  initialTenants,
+  initialContracts,
+  initialRentRecords,
+  initialUtilityBills,
+  initialRentReceipts,
+  initialContractTemplates,
+  initialSmartMeters,
+  initialMeterReadings,
+  initialMeterReadingRules,
+  initialEquipment,
+  initialMaintenanceRecords
+} from './initialData';
 
 // 应用状态管理
 export const useAppStore = create<AppState & {
@@ -616,8 +363,11 @@ export const useAppStore = create<AppState & {
       checkContractExpiration: () => {
         const now = new Date();
         const currentContracts = get().contracts;
+        const currentProperties = get().properties;
         const newContracts = [...currentContracts];
-        let hasChanges = false;
+        const newProperties = [...currentProperties];
+        let hasContractChanges = false;
+        let hasPropertyChanges = false;
         
         currentContracts.forEach((contract, index) => {
           // 检查合同是否已过期
@@ -633,7 +383,18 @@ export const useAppStore = create<AppState & {
                 status: '已过期',
                 updatedAt: new Date().toISOString(),
               };
-              hasChanges = true;
+              hasContractChanges = true;
+              
+              // 同时更新对应房源的状态为空闲
+              const propertyIndex = newProperties.findIndex(p => p.id === contract.propertyId);
+              if (propertyIndex !== -1 && newProperties[propertyIndex].status === '已出租') {
+                newProperties[propertyIndex] = {
+                  ...newProperties[propertyIndex],
+                  status: '空闲',
+                  updatedAt: new Date().toISOString(),
+                };
+                hasPropertyChanges = true;
+              }
             } else {
               // 检查是否已经为该合同生成了草稿
               const hasDraft = currentContracts.some(c => 
@@ -667,14 +428,17 @@ export const useAppStore = create<AppState & {
                   updatedAt: new Date().toISOString(),
                 });
                 
-                hasChanges = true;
+                hasContractChanges = true;
               }
             }
           }
         });
         
-        if (hasChanges) {
+        if (hasContractChanges) {
           set({ contracts: newContracts });
+        }
+        if (hasPropertyChanges) {
+          set({ properties: newProperties });
         }
       },
     }),

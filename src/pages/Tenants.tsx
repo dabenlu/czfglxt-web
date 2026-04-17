@@ -14,9 +14,7 @@ const Tenants: React.FC = () => {
     gender: '',
     idCard: '',
     propertyId: '',
-    leaseStartDate: '',
-    leaseEndDate: '',
-    status: '活跃',
+    status: '租住中',
   });
 
   const handleOpenModal = (tenant: any = null) => {
@@ -28,9 +26,7 @@ const Tenants: React.FC = () => {
         gender: tenant.gender || '',
         idCard: tenant.idCard,
         propertyId: tenant.propertyId,
-        leaseStartDate: tenant.leaseStartDate,
-        leaseEndDate: tenant.leaseEndDate,
-        status: tenant.status,
+        status: tenant.status || '租住中',
       });
     } else {
       setEditingTenant(null);
@@ -40,9 +36,7 @@ const Tenants: React.FC = () => {
         gender: '',
         idCard: '',
         propertyId: '',
-        leaseStartDate: '',
-        leaseEndDate: '',
-        status: '活跃',
+        status: '租住中',
       });
     }
     setIsModalOpen(true);
@@ -67,6 +61,16 @@ const Tenants: React.FC = () => {
     } else {
       addTenant(formData);
     }
+    // 重置状态
+    setEditingTenant(null);
+    setFormData({
+      name: '',
+      phone: '',
+      gender: '',
+      idCard: '',
+      propertyId: '',
+      status: '租住中',
+    });
     setIsModalOpen(false);
   };
 
@@ -105,17 +109,25 @@ const Tenants: React.FC = () => {
           </div>
           <select className="ml-4 px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">全部状态</option>
-            <option value="活跃">活跃</option>
+            <option value="租住中">租住中</option>
             <option value="已退租">已退租</option>
+            <option value="待入住">待入住</option>
+            <option value="已逾期">已逾期</option>
+            <option value="已解约">已解约</option>
           </select>
         </div>
       </div>
 
       {/* 租户列表 */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+        <div className="overflow-x-auto">
+          <div className="min-w-max">
+            <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                房源房号
+              </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 姓名
               </th>
@@ -127,9 +139,6 @@ const Tenants: React.FC = () => {
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 身份证号
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                房号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 状态
@@ -144,6 +153,9 @@ const Tenants: React.FC = () => {
               const property = properties.find(p => p.id === tenant.propertyId);
               return (
                 <tr key={tenant.id}>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {property?.name || '未分配'}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {tenant.name}
                   </td>
@@ -156,11 +168,8 @@ const Tenants: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {tenant.idCard}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {property?.name || '未分配'}
-                  </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${tenant.status === '活跃' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${tenant.status === '租住中' ? 'bg-green-100 text-green-800' : tenant.status === '已退租' ? 'bg-gray-100 text-gray-800' : tenant.status === '待入住' ? 'bg-blue-100 text-blue-800' : tenant.status === '已逾期' ? 'bg-red-100 text-red-800' : tenant.status === '已解约' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}`}>
                       {tenant.status}
                     </span>
                   </td>
@@ -184,7 +193,9 @@ const Tenants: React.FC = () => {
               );
             })}
           </tbody>
-        </table>
+            </table>
+          </div>
+        </div>
       </div>
 
       {/* 添加/编辑租户模态框 */}
@@ -265,7 +276,7 @@ const Tenants: React.FC = () => {
               </div>
               <div>
                 <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
-                  房号
+                  房源房号
                 </label>
                 <select
                   id="propertyId"
@@ -283,36 +294,6 @@ const Tenants: React.FC = () => {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="leaseStartDate" className="block text-sm font-medium text-gray-700 mb-1">
-                    租赁开始日期
-                  </label>
-                  <input
-                    type="date"
-                    id="leaseStartDate"
-                    name="leaseStartDate"
-                    value={formData.leaseStartDate}
-                    onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor="leaseEndDate" className="block text-sm font-medium text-gray-700 mb-1">
-                    租赁结束日期
-                  </label>
-                  <input
-                    type="date"
-                    id="leaseEndDate"
-                    name="leaseEndDate"
-                    value={formData.leaseEndDate}
-                    onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  />
-                </div>
-              </div>
               <div>
                 <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
                   状态
@@ -325,8 +306,11 @@ const Tenants: React.FC = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   required
                 >
-                  <option value="活跃">活跃</option>
+                  <option value="租住中">租住中</option>
                   <option value="已退租">已退租</option>
+                  <option value="待入住">待入住</option>
+                  <option value="已逾期">已逾期</option>
+                  <option value="已解约">已解约</option>
                 </select>
               </div>
               <div className="flex justify-end space-x-3">

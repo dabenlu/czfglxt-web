@@ -24,7 +24,7 @@ class MeterStatusManager {
   };
 
   // 开始检测表具状态（暂时禁用自动检测）
-  startStatusCheck(meter: SmartMeter, config?: Partial<StatusCheckConfig>): void {
+  startStatusCheck(meter: SmartMeter): void {
     // 暂时禁用自动检测，避免性能问题
     console.log(`表具状态检测已禁用: ${meter.meterNumber}`);
   }
@@ -107,7 +107,7 @@ class MeterStatusManager {
   }
 
   // 启动所有表具的状态检测（暂时禁用）
-  startAllMetersStatusCheck(meters: SmartMeter[], config?: Partial<StatusCheckConfig>): void {
+  startAllMetersStatusCheck(meters: SmartMeter[]): void {
     console.log(`批量表具状态检测已禁用，共 ${meters.length} 个表具`);
   }
 }

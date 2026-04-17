@@ -13,11 +13,11 @@ const Properties: React.FC = () => {
     address: '',
     type: '',
     area: 0,
-    bedrooms: 0,
-    bathrooms: 0,
+    layout: '',
     status: '空闲',
     monthlyRent: 0,
     deposit: 0,
+    facilities: [] as string[],
   });
 
   const handleOpenModal = (property: any = null) => {
@@ -28,11 +28,11 @@ const Properties: React.FC = () => {
         address: property.address,
         type: property.type,
         area: property.area,
-        bedrooms: property.bedrooms,
-        bathrooms: property.bathrooms,
+        layout: property.layout || '',
         status: property.status,
         monthlyRent: property.monthlyRent,
         deposit: property.deposit,
+        facilities: property.facilities || [],
       });
     } else {
       setEditingProperty(null);
@@ -41,11 +41,11 @@ const Properties: React.FC = () => {
         address: '',
         type: '',
         area: 0,
-        bedrooms: 0,
-        bathrooms: 0,
+        layout: '',
         status: '空闲',
         monthlyRent: 0,
         deposit: 0,
+        facilities: [],
       });
     }
     setIsModalOpen(true);
@@ -59,7 +59,16 @@ const Properties: React.FC = () => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'area' || name === 'bedrooms' || name === 'bathrooms' || name === 'monthlyRent' || name === 'deposit' ? parseFloat(value) : value
+      [name]: name === 'area' || name === 'monthlyRent' || name === 'deposit' ? parseFloat(value) : value
+    }));
+  };
+
+  const handleFacilityChange = (facility: string) => {
+    setFormData(prev => ({
+      ...prev,
+      facilities: prev.facilities.includes(facility)
+        ? prev.facilities.filter(f => f !== facility)
+        : [...prev.facilities, facility]
     }));
   };
 
@@ -70,6 +79,19 @@ const Properties: React.FC = () => {
     } else {
       addProperty(formData);
     }
+    // 重置状态
+    setEditingProperty(null);
+    setFormData({
+      name: '',
+      address: '',
+      type: '',
+      area: 0,
+      layout: '',
+      status: '空闲',
+      monthlyRent: 0,
+      deposit: 0,
+      facilities: [],
+    });
     setIsModalOpen(false);
   };
 
@@ -102,7 +124,7 @@ const Properties: React.FC = () => {
             <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="搜索房源"
+              placeholder="搜索房源房号"
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -117,11 +139,16 @@ const Properties: React.FC = () => {
 
       {/* 房源列表 */}
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+        <div className="overflow-x-auto">
+          <div className="min-w-max">
+            <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                房源名称
+                序号
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                房源房号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 地址
@@ -131,6 +158,12 @@ const Properties: React.FC = () => {
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 面积
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                户型
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                配套
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 状态
@@ -144,8 +177,11 @@ const Properties: React.FC = () => {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {properties.map((property) => (
+            {properties.map((property, index) => (
               <tr key={property.id}>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {index + 1}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   {property.name}
                 </td>
@@ -157,6 +193,22 @@ const Properties: React.FC = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                   {property.area}㎡
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {property.layout || '-'}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-500">
+                  {property.facilities && property.facilities.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {property.facilities.map((facility) => (
+                        <span key={facility} className="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs">
+                          {facility}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    '-' 
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${property.status === '空闲' ? 'bg-yellow-100 text-yellow-800' : property.status === '已出租' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
@@ -185,7 +237,9 @@ const Properties: React.FC = () => {
               </tr>
             ))}
           </tbody>
-        </table>
+            </table>
+          </div>
+        </div>
       </div>
 
       {/* 添加/编辑房源模态框 */}
@@ -204,8 +258,8 @@ const Properties: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                    房源名称
-                  </label>
+                  房源房号
+                </label>
                   <input
                     type="text"
                     id="name"
@@ -252,7 +306,7 @@ const Properties: React.FC = () => {
                   required
                 />
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="area" className="block text-sm font-medium text-gray-700 mb-1">
                     面积 (㎡)
@@ -268,30 +322,40 @@ const Properties: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="bedrooms" className="block text-sm font-medium text-gray-700 mb-1">
-                    卧室数量
+                  <label htmlFor="layout" className="block text-sm font-medium text-gray-700 mb-1">
+                    户型
                   </label>
+                  <div className="relative">
+                    <select
+                      value={formData.layout}
+                      onChange={(e) => setFormData(prev => ({ ...prev, layout: e.target.value }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+                    >
+                      <option value="">请选择户型</option>
+                      <option value="一室户">一室户</option>
+                      <option value="单身公寓">单身公寓</option>
+                      <option value="单间">单间</option>
+                      <option value="一室一厅一卫">一室一厅一卫</option>
+                      <option value="两室一厅一卫">两室一厅一卫</option>
+                      <option value="两室一厅两卫">两室一厅两卫</option>
+                      <option value="三室一厅一卫">三室一厅一卫</option>
+                      <option value="三室一厅两卫">三室一厅两卫</option>
+                      <option value="四室一厅两卫">四室一厅两卫</option>
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+                      </svg>
+                    </div>
+                  </div>
                   <input
-                    type="number"
-                    id="bedrooms"
-                    name="bedrooms"
-                    value={formData.bedrooms}
+                    type="text"
+                    id="layout"
+                    name="layout"
+                    value={formData.layout}
                     onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor="bathrooms" className="block text-sm font-medium text-gray-700 mb-1">
-                    浴室数量
-                  </label>
-                  <input
-                    type="number"
-                    id="bathrooms"
-                    name="bathrooms"
-                    value={formData.bathrooms}
-                    onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 mt-2"
+                    placeholder="或自定义户型"
                     required
                   />
                 </div>
@@ -341,6 +405,27 @@ const Properties: React.FC = () => {
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  配套
+                </label>
+                <div className="flex flex-wrap gap-4">
+                  {['热水器', '空调', '冰箱', '洗衣机'].map((facility) => (
+                    <div key={facility} className="flex items-center">
+                      <input
+                        type="checkbox"
+                        id={`facility-${facility}`}
+                        checked={formData.facilities.includes(facility)}
+                        onChange={() => handleFacilityChange(facility)}
+                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                      />
+                      <label htmlFor={`facility-${facility}`} className="ml-2 text-sm text-gray-700">
+                        {facility}
+                      </label>
+                    </div>
+                  ))}
                 </div>
               </div>
               <div className="flex justify-end space-x-3">

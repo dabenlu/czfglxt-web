@@ -14,7 +14,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           {children}
         </div>
       </div>
-      <div className="bg-white border-t border-gray-200 py-4 px-6 text-center text-gray-500 text-sm">
+      <div className="bg-white border-t border-gray-200 py-3 px-6 text-center text-gray-500 text-xs">
         Copyright © 2026 DABENLU. All rights reserved.
       </div>
     </div>

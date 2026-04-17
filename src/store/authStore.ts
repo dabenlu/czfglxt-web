@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { AuthState, User, UserRole } from '../types';
+import { AuthState, User, UserRole, NewUserInput } from '../types';
 import { persist } from 'zustand/middleware';
 
 // 权限定义
@@ -64,8 +64,21 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       users: initialUsers,
+      isActivated: false,
+      activate: (registrationCode) => {
+        const validRegistrationCode = '7219873056289056';
+        if (registrationCode === validRegistrationCode) {
+          set({ isActivated: true });
+          return true;
+        }
+        return false;
+      },
       login: (username, password) => {
-        const { users } = get();
+        const { isActivated, users } = get();
+        if (!isActivated) {
+          console.log('软件未激活');
+          return false;
+        }
         console.log('尝试登录:', username, '可用用户:', users.map(u => u.username));
         const user = users.find(
           (u) => u.username === username && u.password === password
@@ -79,7 +92,7 @@ export const useAuthStore = create<AuthState>()(
         return false;
       },
       logout: () => set({ user: null, isAuthenticated: false }),
-      addUser: (user) => {
+      addUser: (user: NewUserInput) => {
         const { users } = get();
         console.log('添加新用户:', user);
         const newUser: User = {
@@ -166,10 +179,11 @@ export const useAuthStore = create<AuthState>()(
           console.log('没有用户，使用初始用户');
           merged.users = initialUsers;
         } else {
-          // 确保所有用户都有role字段，并且admin用户始终是admin角色
+          // 确保所有用户都有role字段，并且admin用户始终是admin角色和正确的密码
           merged.users = merged.users.map((user: any) => ({
             ...user,
             role: user.username === 'admin' ? 'admin' : (user.role || 'staff'),
+            password: user.username === 'admin' ? 'admin123' : user.password,
           }));
           console.log('更新后的用户列表:', merged.users);
         }
