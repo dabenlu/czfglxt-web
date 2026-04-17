@@ -1,8 +1,8 @@
 {
-  "name": "smart-rental-management-system",
+  "name": "dbl-rental-management-system",
   "private": true,
   "version": "1.0.0",
-  "description": "智能租房管理系统",
+  "description": "DBL出租房管理系统",
   "author": "Your Name",
   "main": "electron/main.js",
   "scripts": {
@@ -48,6 +48,7 @@
     "globals": "^16.0.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
+    "terser": "^5.46.1",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.30.1",
     "vite": "^6.3.5",
@@ -55,8 +56,8 @@
     "vite-tsconfig-paths": "^5.1.4"
   },
   "build": {
-    "appId": "com.smart.rental.management",
-    "productName": "智能租房管理系统V1.0",
+    "appId": "com.dbl.rental.management",
+    "productName": "DBL出租房管理系统V1.0",
     "directories": {
       "output": "release"
     },
