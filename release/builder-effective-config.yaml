@@ -1,0 +1,33 @@
+directories:
+  output: release
+  buildResources: build
+appId: com.dbl.rental.management
+productName: DBL出租房管理系统V1.0
+files:
+  - filter:
+      - dist
+      - electron
+      - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: public/icon.ico
+mac:
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+  icon: public/icon.ico
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  icon: public/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+electronVersion: 29.4.6
