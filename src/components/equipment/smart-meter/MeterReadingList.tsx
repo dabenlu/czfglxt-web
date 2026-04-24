@@ -75,15 +75,11 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <h4 className="text-md font-medium text-gray-700">抄表记录</h4>
-        <p className="text-sm text-gray-500">查看所有抄表记录</p>
-      </div>
-      
       {/* 筛选表单 */}
       <div className="bg-white rounded-lg shadow-md p-4 mb-4">
         <div className="flex flex-wrap items-end gap-4">
@@ -240,9 +236,9 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
                     {isAdmin() && (
                       <button
                         onClick={() => onDelete('meter-reading', reading.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-md hover:bg-red-200 transition-colors"
                       >
-                        <Trash2 size={18} />
+                        删除
                       </button>
                     )}
                   </td>

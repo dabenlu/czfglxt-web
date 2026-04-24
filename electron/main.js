@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol } = require('electron');
+const { app, BrowserWindow, protocol, dialog } = require('electron');
 const path = require('path');
 
 let mainWindow;
@@ -61,6 +61,24 @@ function createWindow() {
     const indexPath = path.join(__dirname, '../dist', 'index.html');
     mainWindow.loadFile(indexPath);
   }
+
+  // 添加关闭窗口时的确认对话框
+  mainWindow.on('close', function (event) {
+    // 显示确认对话框
+    const { response } = dialog.showMessageBoxSync(mainWindow, {
+      type: 'question',
+      title: '确认关闭',
+      message: '确定要关闭程序吗？',
+      buttons: ['取消', '确定'],
+      defaultId: 0,
+      cancelId: 0
+    });
+    
+    // 如果用户点击取消，则阻止关闭
+    if (response === 0) {
+      event.preventDefault();
+    }
+  });
 
   mainWindow.on('closed', function () {
     mainWindow = null;

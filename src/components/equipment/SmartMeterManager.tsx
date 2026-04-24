@@ -39,18 +39,24 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
 
   return (
     <div>
-      <div className="flex mb-4">
-        <nav className="flex flex-col mr-4">
+      <div className="mb-4">
+        <nav className="flex flex-wrap gap-2 mb-4">
+          <button
+            onClick={() => handleTabChange('manual')}
+            className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'manual' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+          >
+            人工抄表
+          </button>
           <button
             onClick={() => handleTabChange('reading')}
-            className={`px-4 py-2 border-l-2 font-medium text-sm mb-2 ${activeSmartMeterTab === 'reading' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+            className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'reading' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
           >
             抄表记录
           </button>
           {featureFlags.electricityMeterManagement && (
             <button
               onClick={() => handleTabChange('electricity')}
-              className={`px-4 py-2 border-l-2 font-medium text-sm mb-2 ${activeSmartMeterTab === 'electricity' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+              className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'electricity' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
             >
               电表管理
             </button>
@@ -58,7 +64,7 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
           {featureFlags.waterMeterManagement && (
             <button
               onClick={() => handleTabChange('water')}
-              className={`px-4 py-2 border-l-2 font-medium text-sm mb-2 ${activeSmartMeterTab === 'water' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+              className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'water' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
             >
               水表管理
             </button>
@@ -66,7 +72,7 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
           {featureFlags.autoMeterReading && (
             <button
               onClick={() => handleTabChange('rules')}
-              className={`px-4 py-2 border-l-2 font-medium text-sm mb-2 ${activeSmartMeterTab === 'rules' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+              className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'rules' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
             >
               自动抄表
             </button>
@@ -74,17 +80,11 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
           {featureFlags.remoteMeterReading && (
             <button
               onClick={() => handleTabChange('remote')}
-              className={`px-4 py-2 border-l-2 font-medium text-sm mb-2 ${activeSmartMeterTab === 'remote' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+              className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'remote' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
             >
               远程抄表
             </button>
           )}
-          <button
-            onClick={() => handleTabChange('manual')}
-            className={`px-4 py-2 border-l-2 font-medium text-sm mb-2 ${activeSmartMeterTab === 'manual' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
-          >
-            人工抄表
-          </button>
         </nav>
         <div className="flex-1">
           {featureFlags.electricityMeterManagement && activeSmartMeterTab === 'electricity' && (

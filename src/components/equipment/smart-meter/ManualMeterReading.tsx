@@ -7,10 +7,6 @@ interface ManualMeterReadingProps {
 const ManualMeterReading: React.FC<ManualMeterReadingProps> = ({ onOpenModal }) => {
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <h4 className="text-md font-medium text-gray-700">人工抄表</h4>
-        <p className="text-sm text-gray-500">手动录入抄表数据</p>
-      </div>
       <div className="bg-white rounded-lg shadow-md p-8 text-center">
         <h5 className="text-lg font-medium text-gray-800 mb-2">添加人工抄表记录</h5>
         <p className="text-gray-600 mb-6">

@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
-import { useAppStore } from './store/appStore';
 import { scheduler } from './utils/scheduler';
 import Activate from './pages/Activate';
 import Login from './pages/Login';
@@ -9,26 +8,27 @@ import Dashboard from './pages/Dashboard';
 import Properties from './pages/Properties';
 import Tenants from './pages/Tenants';
 import Contracts from './pages/Contracts';
+import ContractTemplates from './pages/ContractTemplates';
 import Rent from './pages/Rent';
+import MeterReading from './pages/MeterReading';
 import Equipment from './pages/Equipment';
 import Users from './pages/Users';
 import BackupRestore from './pages/BackupRestore';
+
 import Layout from './components/Layout';
 
 const App: React.FC = () => {
   const { isAuthenticated, isActivated } = useAuthStore();
-  const { checkContractExpiration } = useAppStore();
 
-  // 应用启动时检查合同到期情况并启动调度器
+  // 应用启动时启动调度器
   useEffect(() => {
-    checkContractExpiration();
     scheduler.start();
     
     // 应用卸载时停止调度器
     return () => {
       scheduler.stop();
     };
-  }, [checkContractExpiration]);
+  }, []);
 
   const ActivatedRoute = ({ children }: { children: React.ReactNode }) => {
     if (!isActivated) {
@@ -105,12 +105,36 @@ const App: React.FC = () => {
           } 
         />
         <Route 
+          path="/contract-templates" 
+          element={
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <ContractTemplates />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
+          } 
+        />
+        <Route 
           path="/rent" 
           element={
             <ActivatedRoute>
               <ProtectedRoute>
                 <Layout>
                   <Rent />
+                </Layout>
+              </ProtectedRoute>
+            </ActivatedRoute>
+          } 
+        />
+        <Route 
+          path="/meter-reading" 
+          element={
+            <ActivatedRoute>
+              <ProtectedRoute>
+                <Layout>
+                  <MeterReading />
                 </Layout>
               </ProtectedRoute>
             </ActivatedRoute>
@@ -152,6 +176,7 @@ const App: React.FC = () => {
             </ActivatedRoute>
           } 
         />
+
 
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

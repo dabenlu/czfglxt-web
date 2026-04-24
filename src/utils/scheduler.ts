@@ -15,8 +15,8 @@ class Scheduler {
     this.isRunning = true;
     console.log('调度器已启动');
     
-    // 每60秒检查一次抄表规则
-    this.scheduleTask('checkMeterReadingRules', this.checkMeterReadingRules.bind(this), 60000);
+    // 每天检查一次抄表规则
+    this.scheduleTask('checkMeterReadingRules', this.checkMeterReadingRules.bind(this), 24 * 60 * 60 * 1000);
     
     // 每天检查一次是否需要生成账单
     this.scheduleTask('checkBillGeneration', this.checkBillGeneration.bind(this), 24 * 60 * 60 * 1000);
@@ -27,7 +27,7 @@ class Scheduler {
 
   // 停止调度器
   stop(): void {
-    this.tasks.forEach((timeout) => clearTimeout(timeout));
+    this.tasks.forEach((interval) => clearInterval(interval));
     this.tasks.clear();
     this.isRunning = false;
     console.log('调度器已停止');
@@ -126,20 +126,14 @@ class Scheduler {
 
   // 检查是否需要生成账单
   private checkBillGeneration(): void {
-    const now = new Date();
-    const currentDay = now.getDate();
+    console.log('检查是否需要生成账单...');
+    const { generateRentReceipts } = useAppStore.getState();
     
-    // 每月1日生成当月账单
-    if (currentDay === 1) {
-      const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-      console.log(`开始生成 ${currentMonth} 月份的账单...`);
-      
-      try {
-        const { utilityBills, rentReceipts } = generateBillsForMonth(currentMonth);
-        console.log(`账单生成完成：${utilityBills.length} 份水电费账单，${rentReceipts.length} 份房租缴费单`);
-      } catch (error) {
-        console.error(`生成账单过程中出错：${error instanceof Error ? error.message : '未知错误'}`);
-      }
+    try {
+      generateRentReceipts();
+      console.log('账单生成检查完成');
+    } catch (error) {
+      console.error(`生成账单过程中出错：${error instanceof Error ? error.message : '未知错误'}`);
     }
   }
   

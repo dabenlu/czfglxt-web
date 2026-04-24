@@ -93,16 +93,16 @@ const MeterReadingRules: React.FC<MeterReadingRulesProps> = ({
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <button
                       onClick={() => onOpenModal('meter-reading-rule', rule)}
-                      className="text-blue-600 hover:text-blue-900 mr-3"
+                      className="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded-md hover:bg-blue-200 transition-colors mr-1"
                     >
-                      <Edit size={18} />
+                      编辑
                     </button>
                     {isAdmin() && (
                       <button
                         onClick={() => onDelete('meter-reading-rule', rule.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-md hover:bg-red-200 transition-colors"
                       >
-                        <Trash2 size={18} />
+                        删除
                       </button>
                     )}
                   </td>

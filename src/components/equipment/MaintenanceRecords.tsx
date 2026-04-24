@@ -21,18 +21,12 @@ const MaintenanceRecords: React.FC<MaintenanceRecordsProps> = ({
 }) => {
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-semibold text-gray-800">维护记录</h3>
-        <button
-          onClick={() => onOpenModal('maintenance')}
-          className="bg-blue-900 text-white px-4 py-2 rounded-md flex items-center hover:bg-blue-800 transition-colors"
-        >
-          <Plus size={18} className="mr-2" />
-          添加记录
-        </button>
+      <div className="mb-4">
       </div>
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+        <div className="overflow-x-auto">
+          <div className="min-w-max">
+            <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -87,16 +81,16 @@ const MaintenanceRecords: React.FC<MaintenanceRecordsProps> = ({
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <button
                       onClick={() => onOpenModal('maintenance', record)}
-                      className="text-blue-600 hover:text-blue-900 mr-3"
+                      className="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded-md hover:bg-blue-200 transition-colors mr-1"
                     >
-                      <Edit size={18} />
+                      编辑
                     </button>
                     {isAdmin() && (
                       <button
                         onClick={() => onDelete('maintenance', record.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-md hover:bg-red-200 transition-colors"
                       >
-                        <Trash2 size={18} />
+                        删除
                       </button>
                     )}
                   </td>
@@ -104,7 +98,9 @@ const MaintenanceRecords: React.FC<MaintenanceRecordsProps> = ({
               );
             })}
           </tbody>
-        </table>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   );

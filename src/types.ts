@@ -9,8 +9,6 @@ export interface Property {
   area: number;
   layout: string;
   status: string;
-  monthlyRent: number;
-  deposit: number;
   facilities: string[];
   createdAt: string;
   updatedAt: string;
@@ -74,7 +72,9 @@ export interface Contract {
   id: string;
   propertyId: string;
   tenantId: string;
+  landlordId: string; // 房东ID
   contractNumber: string;
+  templateId?: string;
   startDate: string;
   endDate: string;
   monthlyRent: number;
@@ -84,6 +84,16 @@ export interface Contract {
   terms: string;
   initialWaterMeter: number;
   initialElectricityMeter: number;
+  facilities?: string[]; // 设施设备
+  // 账单生成相关字段
+  billGenerationDay?: number; // 每月生成账单的日期
+  billPaymentDueDay?: number; // 账单支付截止日期
+  includedUtilities?: string[]; // 包含在租金中的 utilities
+  waterRate?: number; // 水费费率（如果与全局设置不同）
+  electricityRate?: number; // 电费费率（如果与全局设置不同）
+  internetAmount?: number; // 网络费（如果与全局设置不同）
+  sanitationAmount?: number; // 卫生费（如果与全局设置不同）
+  propertyFeeAmount?: number; // 物业费（如果与全局设置不同）
   createdAt: string;
   updatedAt: string;
 }
@@ -197,7 +207,7 @@ export interface SmartMeter {
   meterNumber: string; // 表号
   meterType: 'water' | 'electricity'; // 表类型：水表或电表
   propertyId: string; // 绑定的房号
-  protocol: 'modbus-rtu'; // 协议类型
+  protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet'; // 协议类型
   port?: string; // 端口号（TCP）或串口地址（RTU）
   baudRate?: number; // 波特率
   slaveId?: number; // 从站地址
@@ -241,11 +251,48 @@ export interface MeterReading {
   updatedAt: string;
 }
 
+// 房东类型
+export interface Landlord {
+  id: string;
+  name: string;
+  phone: string;
+  idCard: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
+
 // 合同模板类型
 export interface ContractTemplate {
   id: string;
   name: string;
   content: string;
+}
+
+// 费用设置类型
+export interface FeeSetting {
+  id: string;
+  propertyId: string;
+  waterRate: number;
+  electricityRate: number;
+  internetAmount: number;
+  sanitationAmount: number;
+  propertyFeeAmount: number;
+  effectiveDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 账单生成规则类型
+export interface BillGenerationRule {
+  id: string;
+  name: string;
+  cycle: 'monthly' | 'quarterly' | 'halfYearly' | 'yearly';
+  generationDay: number;
+  isEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // 应用状态类型
@@ -262,9 +309,16 @@ export interface AppState {
   smartMeters: SmartMeter[];
   meterReadings: MeterReading[];
   meterReadingRules: MeterReadingRule[];
+  landlords: Landlord[];
+  feeSettings: FeeSetting[];
+  billGenerationRules: BillGenerationRule[];
   // 检查合同到期并生成草稿
   checkContractExpiration: () => void;
   // 表具状态管理方法
   initializeMeterStatusChecks: () => void;
   updateMeterStatus: (meterId: string) => Promise<any>;
+  // 数据清理方法
+  cleanupOldMeterReadings: (monthsToKeep?: number) => void;
+  // 自动生成账单方法
+  generateRentReceipts: () => void;
 }

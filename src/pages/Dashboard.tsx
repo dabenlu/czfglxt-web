@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, Suspense, useCallback, useMemo } from 'react';
 import { useAppStore } from '../store/appStore';
 import { 
   Building, 
@@ -7,7 +7,16 @@ import {
   AlertCircle, 
   TrendingUp 
 } from 'lucide-react';
-import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { CardSkeleton, ChartSkeleton, TodoSkeleton, CircularProgressSkeleton } from '../components/Skeleton';
+
+// 懒加载图表组件
+const BarChart = React.lazy(() => import('recharts').then(mod => ({ default: mod.BarChart })));
+const Bar = React.lazy(() => import('recharts').then(mod => ({ default: mod.Bar })));
+const XAxis = React.lazy(() => import('recharts').then(mod => ({ default: mod.XAxis })));
+const YAxis = React.lazy(() => import('recharts').then(mod => ({ default: mod.YAxis })));
+const CartesianGrid = React.lazy(() => import('recharts').then(mod => ({ default: mod.CartesianGrid })));
+const Tooltip = React.lazy(() => import('recharts').then(mod => ({ default: mod.Tooltip })));
+const ResponsiveContainer = React.lazy(() => import('recharts').then(mod => ({ default: mod.ResponsiveContainer })));
 
 interface TooltipEntry {
   dataKey: string;
@@ -70,6 +79,316 @@ const UtilityTooltip = ({ active, payload, label }: TooltipProps) => {
   return null;
 };
 
+// 性能指标组件
+const MetricsCards = React.memo(({ 
+  totalProperties, 
+  totalTenants, 
+  occupiedProperties, 
+  vacantProperties, 
+  pendingRent, 
+  pendingMaintenance 
+}: {
+  totalProperties: number;
+  totalTenants: number;
+  occupiedProperties: number;
+  vacantProperties: number;
+  pendingRent: number;
+  pendingMaintenance: number;
+}) => (
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-gray-600 text-sm">房源总数</p>
+          <h3 className="text-2xl font-bold text-gray-800">{totalProperties}</h3>
+        </div>
+        <div className="p-3 bg-blue-100 rounded-full">
+          <Building size={24} className="text-blue-600" />
+        </div>
+      </div>
+      <div className="mt-4">
+        <div className="flex justify-between text-sm">
+          <span>已出租: {occupiedProperties}</span>
+          <span>空闲: {vacantProperties}</span>
+        </div>
+      </div>
+    </div>
+
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-gray-600 text-sm">租户总数</p>
+          <h3 className="text-2xl font-bold text-gray-800">{totalTenants}</h3>
+        </div>
+        <div className="p-3 bg-green-100 rounded-full">
+          <Users size={24} className="text-green-600" />
+        </div>
+      </div>
+    </div>
+
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-gray-600 text-sm">待收租金</p>
+          <h3 className="text-2xl font-bold text-gray-800">¥{pendingRent}</h3>
+        </div>
+        <div className="p-3 bg-yellow-100 rounded-full">
+          <DollarSign size={24} className="text-yellow-600" />
+        </div>
+      </div>
+    </div>
+
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-gray-600 text-sm">待处理维修</p>
+          <h3 className="text-2xl font-bold text-gray-800">{pendingMaintenance}</h3>
+        </div>
+        <div className="p-3 bg-red-100 rounded-full">
+          <AlertCircle size={24} className="text-red-600" />
+        </div>
+      </div>
+    </div>
+  </div>
+));
+
+// 租金图表组件
+const RentChart = React.memo(({ 
+  rentStats, 
+  selectedRentYear, 
+  maxRentTotal, 
+  setSelectedRentYear
+}: {
+  rentStats: Array<{
+    month: string;
+    rent: number;
+    water: number;
+    electricity: number;
+    internet: number;
+    sanitation: number;
+    propertyFee: number;
+    total: number;
+  }>;
+  selectedRentYear: number;
+  maxRentTotal: number;
+  setSelectedRentYear: (year: number) => void;
+}) => {
+  const getYAxisMax = useCallback((max: number) => {
+    if (max <= 0) return 100;
+    
+    let interval = 100;
+    if (max > 10000) interval = 2000;
+    else if (max > 5000) interval = 1000;
+    else if (max > 2000) interval = 500;
+    else if (max > 1000) interval = 250;
+    else if (max > 500) interval = 100;
+    
+    const topValue = Math.ceil(max / interval) * interval;
+    return topValue;
+  }, []);
+
+  const availableYears = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-gray-800">租金收入趋势</h3>
+        <TrendingUp size={20} className="text-blue-600" />
+      </div>
+      <Suspense fallback={<div className="h-64 bg-gray-50 rounded animate-pulse" />}>
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart data={rentStats}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="month" />
+            <YAxis domain={[0, getYAxisMax(maxRentTotal)]} allowDecimals={false} />
+            <Tooltip content={<CustomTooltip />} />
+            <Bar dataKey="rent" name="房租" stackId="a" fill="#3182ce" />
+            <Bar dataKey="water" name="水费" stackId="a" fill="#38a169" />
+            <Bar dataKey="electricity" name="电费" stackId="a" fill="#ecc94b" />
+            <Bar dataKey="internet" name="上网费" stackId="a" fill="#805ad5" />
+            <Bar dataKey="sanitation" name="卫生费" stackId="a" fill="#dd6b20" />
+            <Bar dataKey="propertyFee" name="物业费" stackId="a" fill="#667eea" />
+          </BarChart>
+        </ResponsiveContainer>
+      </Suspense>
+      
+      <div className="mt-4 flex justify-center">
+        <div className="flex items-center">
+          <label htmlFor="year-select" className="mr-2 text-gray-600">年份：</label>
+          <select
+            id="year-select"
+            value={selectedRentYear}
+            onChange={(e) => setSelectedRentYear(Number(e.target.value))}
+            className="border border-gray-300 rounded-md px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {availableYears.map((year: number) => (
+              <option key={year} value={year}>{year}年</option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+// 待办事项组件
+const TodoList = React.memo(({ todoItems }: {
+  todoItems: Array<{
+    id: string;
+    title: string;
+    status: string;
+  }>;
+}) => (
+  <div className="bg-white p-6 rounded-lg shadow-md">
+    <h3 className="text-lg font-semibold text-gray-800 mb-4">待办事项</h3>
+    <div className="space-y-3">
+      {todoItems.map((item) => (
+        <div key={item.id} className="flex items-center justify-between p-3 border rounded-md">
+          <span className="flex items-center">
+            <input type="checkbox" className="mr-3" />
+            {item.title}
+          </span>
+          <span className={`text-xs px-2 py-1 rounded-full ${item.status === '已完成' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+            {item.status}
+          </span>
+        </div>
+      ))}
+    </div>
+  </div>
+));
+
+// 水电图表组件
+const UtilityChart = React.memo(({ 
+  utilityStats, 
+  selectedUtilityYear, 
+  maxUtilityTotal, 
+  setSelectedUtilityYear
+}: {
+  utilityStats: Array<{
+    month: string;
+    water: number;
+    electricity: number;
+    total: number;
+  }>;
+  selectedUtilityYear: number;
+  maxUtilityTotal: number;
+  setSelectedUtilityYear: (year: number) => void;
+}) => {
+  const getYAxisMax = useCallback((max: number) => {
+    if (max <= 0) return 100;
+    
+    let interval = 100;
+    if (max > 10000) interval = 2000;
+    else if (max > 5000) interval = 1000;
+    else if (max > 2000) interval = 500;
+    else if (max > 1000) interval = 250;
+    else if (max > 500) interval = 100;
+    
+    const topValue = Math.ceil(max / interval) * interval;
+    return topValue;
+  }, []);
+
+  const availableYears = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-gray-800">水电趋势</h3>
+        <TrendingUp size={20} className="text-blue-600" />
+      </div>
+      <Suspense fallback={<div className="h-64 bg-gray-50 rounded animate-pulse" />}>
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart data={utilityStats}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="month" />
+            <YAxis domain={[0, getYAxisMax(maxUtilityTotal)]} allowDecimals={false} />
+            <Tooltip content={<UtilityTooltip />} />
+            <Bar dataKey="water" name="水费" stackId="a" fill="#38a169" />
+            <Bar dataKey="electricity" name="电费" stackId="a" fill="#ecc94b" />
+          </BarChart>
+        </ResponsiveContainer>
+      </Suspense>
+      
+      <div className="mt-4 flex justify-center">
+        <div className="flex items-center">
+          <label htmlFor="utility-year-select" className="mr-2 text-gray-600">年份：</label>
+          <select
+            id="utility-year-select"
+            value={selectedUtilityYear}
+            onChange={(e) => setSelectedUtilityYear(Number(e.target.value))}
+            className="border border-gray-300 rounded-md px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {availableYears.map((year: number) => (
+              <option key={year} value={year}>{year}年</option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+// 入住率组件
+const OccupancyRate = React.memo(({ occupiedProperties, totalProperties, vacantProperties }: {
+  occupiedProperties: number;
+  totalProperties: number;
+  vacantProperties: number;
+}) => {
+  const percentage = totalProperties > 0 ? Math.round((occupiedProperties / totalProperties) * 100) : 0;
+  
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <h3 className="text-lg font-semibold text-gray-800 mb-4">入住率</h3>
+      <div className="flex flex-col items-center justify-center h-64">
+        <div className="relative w-40 h-40 mb-4">
+          <svg className="w-full h-full" viewBox="0 0 100 100">
+            <circle
+              cx="50"
+              cy="50"
+              r="45"
+              fill="none"
+              stroke="#e2e8f0"
+              strokeWidth="10"
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r="45"
+              fill="none"
+              stroke="#38a169"
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={`${percentage * 2.83}`}
+              strokeDashoffset="0"
+              transform="rotate(-90 50 50)"
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-4xl font-bold text-gray-800">
+              {percentage}%
+            </span>
+            <span className="text-sm text-gray-500">当前入住率</span>
+          </div>
+        </div>
+        <div className="w-full space-y-2">
+          <div className="flex justify-between text-sm">
+            <span>总房源</span>
+            <span className="font-semibold">{totalProperties}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span>已出租房源</span>
+            <span className="font-semibold">{occupiedProperties}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span>空闲房源</span>
+            <span className="font-semibold">{vacantProperties}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
 const Dashboard: React.FC = () => {
   const { 
     properties, 
@@ -80,26 +399,34 @@ const Dashboard: React.FC = () => {
     utilityBills
   } = useAppStore();
   
-  // 年份选择状态
-  const [selectedRentYear, setSelectedRentYear] = React.useState(new Date().getFullYear());
-  const [selectedUtilityYear, setSelectedUtilityYear] = React.useState(new Date().getFullYear());
+  const [selectedRentYear, setSelectedRentYear] = useState(new Date().getFullYear());
+  const [selectedUtilityYear, setSelectedUtilityYear] = useState(new Date().getFullYear());
+  const [isLoading, setIsLoading] = useState(true);
+
+  // 模拟数据加载
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, []);
 
   // 计算关键指标
-  const totalProperties = properties.length;
-  const totalTenants = tenants.length;
-  const occupiedProperties = properties.filter(p => p.status === '已出租').length;
-  const vacantProperties = properties.filter(p => p.status === '空闲').length;
-  
-  // 待收租金：只使用房租收款通知单的未支付数据
-  const pendingRent = rentReceipts.filter(r => r.status === '未支付').reduce((sum, r) => sum + r.totalAmount, 0);
-  
-  const pendingMaintenance = maintenanceRecords.filter(m => m.status === '待处理').length;
+  const { totalProperties, totalTenants, occupiedProperties, vacantProperties, pendingRent, pendingMaintenance } = useMemo(() => {
+    return {
+      totalProperties: properties.length,
+      totalTenants: tenants.length,
+      occupiedProperties: properties.filter(p => p.status === '已出租').length,
+      vacantProperties: properties.filter(p => p.status === '空闲').length,
+      pendingRent: rentReceipts.filter(r => r.status === '未支付').reduce((sum, r) => sum + r.totalAmount, 0),
+      pendingMaintenance: maintenanceRecords.filter(m => m.status === '待处理').length
+    };
+  }, [properties, tenants, maintenanceRecords, rentReceipts]);
 
   // 生成租金统计数据
-  const generateRentStats = () => {
+  const rentStats = useMemo(() => {
     const statsMap: Record<string, { rent: number; water: number; electricity: number; internet: number; sanitation: number; propertyFee: number; total: number }> = {};
     
-    // 初始化选中年份12个月的数据为0
     for (let i = 1; i <= 12; i++) {
       const monthKey = `${selectedRentYear}-${i.toString().padStart(2, '0')}`;
       statsMap[monthKey] = {
@@ -113,7 +440,6 @@ const Dashboard: React.FC = () => {
       };
     }
     
-    // 只使用房租收款通知单数据，包括已支付和未支付的总和
     rentReceipts.forEach(receipt => {
       if (receipt.month && receipt.month.startsWith(selectedRentYear.toString())) {
         if (!statsMap[receipt.month]) {
@@ -136,7 +462,6 @@ const Dashboard: React.FC = () => {
       }
     });
     
-    // 转换为数组并排序，同时计算总金额
     return Object.keys(statsMap)
       .sort()
       .map(month => {
@@ -150,32 +475,16 @@ const Dashboard: React.FC = () => {
           total
         };
       });
-  };
+  }, [selectedRentYear, rentReceipts]);
   
-  const rentStats = generateRentStats();
-  const maxRentTotal = Math.max(...rentStats.map(d => d.total));
-  const getYAxisMax = (max: number) => {
-    if (max <= 0) return 100;
-    
-    // 计算合适的刻度间隔，确保是整数且与数据范围匹配
-    let interval = 100;
-    if (max > 10000) interval = 2000;
-    else if (max > 5000) interval = 1000;
-    else if (max > 2000) interval = 500;
-    else if (max > 1000) interval = 250;
-    else if (max > 500) interval = 100;
-    else if (max > 100) interval = 50;
-    
-    // 计算顶部最大值，确保大于实际最大值且是间隔的整数倍
-    const topValue = Math.ceil(max / interval) * interval;
-    return topValue;
-  };
+  const maxRentTotal = useMemo(() => {
+    return Math.max(...rentStats.map(d => d.total));
+  }, [rentStats]);
 
   // 生成水电趋势数据
-  const generateUtilityStats = () => {
+  const utilityStats = useMemo(() => {
     const statsMap: Record<string, { water: number; electricity: number; total: number }> = {};
     
-    // 初始化选中年份12个月的数据为0
     for (let i = 1; i <= 12; i++) {
       const monthKey = `${selectedUtilityYear}-${i.toString().padStart(2, '0')}`;
       statsMap[monthKey] = {
@@ -185,7 +494,6 @@ const Dashboard: React.FC = () => {
       };
     }
     
-    // 使用水电账单数据
     utilityBills.forEach(bill => {
       if (bill.startDate) {
         const billYear = new Date(bill.startDate).getFullYear();
@@ -207,7 +515,6 @@ const Dashboard: React.FC = () => {
       }
     });
     
-    // 转换为数组并排序，同时计算总金额
     return Object.keys(statsMap)
       .sort()
       .map(month => {
@@ -221,16 +528,16 @@ const Dashboard: React.FC = () => {
           total
         };
       });
-  };
+  }, [selectedUtilityYear, utilityBills]);
   
-  const utilityStats = generateUtilityStats();
-  const maxUtilityTotal = Math.max(...utilityStats.map(d => d.total));
+  const maxUtilityTotal = useMemo(() => {
+    return Math.max(...utilityStats.map(d => d.total));
+  }, [utilityStats]);
 
   // 生成待办事项
-  const generateTodoItems = () => {
+  const todoItems = useMemo(() => {
     const items: { id: string; title: string; status: string }[] = [];
     
-    // 待收租金提醒
     rentReceipts.filter(r => r.status === '未支付').forEach(receipt => {
       const tenant = tenants.find(t => t.id === receipt.tenantId);
       items.push({
@@ -240,7 +547,6 @@ const Dashboard: React.FC = () => {
       });
     });
     
-    // 待处理维修提醒
     maintenanceRecords.filter(m => m.status === '待处理').forEach(record => {
       items.push({
         id: `maintenance-${record.id}`,
@@ -249,7 +555,6 @@ const Dashboard: React.FC = () => {
       });
     });
     
-    // 合同到期提醒
     const now = new Date();
     contracts.filter(c => c.status === '有效').forEach(contract => {
       const endDate = new Date(contract.endDate);
@@ -267,7 +572,6 @@ const Dashboard: React.FC = () => {
       }
     });
     
-    // 如果没有待办事项，显示默认项
     if (items.length === 0) {
       items.push(
         { id: '1', title: '暂无待办事项', status: '已完成' }
@@ -275,9 +579,34 @@ const Dashboard: React.FC = () => {
     }
     
     return items;
-  };
-  
-  const todoItems = generateTodoItems();
+  }, [rentReceipts, tenants, maintenanceRecords, contracts, properties]);
+
+  if (isLoading) {
+    return (
+      <div className="p-4 sm:p-6">
+        <div className="mb-6">
+          <div className="bg-gray-200 animate-pulse h-8 w-32 rounded mb-2" />
+          <div className="bg-gray-200 animate-pulse h-4 w-24 rounded" />
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          {[1, 2, 3, 4].map(i => (
+            <CardSkeleton key={i} />
+          ))}
+        </div>
+        
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <ChartSkeleton />
+          <TodoSkeleton />
+        </div>
+        
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <ChartSkeleton />
+          <CircularProgressSkeleton />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 sm:p-6">
@@ -286,216 +615,47 @@ const Dashboard: React.FC = () => {
         <p className="text-gray-600">系统概览</p>
       </div>
 
-      {/* 概览卡片 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">房源总数</p>
-              <h3 className="text-2xl font-bold text-gray-800">{totalProperties}</h3>
-            </div>
-            <div className="p-3 bg-blue-100 rounded-full">
-              <Building size={24} className="text-blue-600" />
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="flex justify-between text-sm">
-              <span>已出租: {occupiedProperties}</span>
-              <span>空闲: {vacantProperties}</span>
-            </div>
-          </div>
-        </div>
+      <Suspense fallback={<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"><CardSkeleton /><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>}>
+        <MetricsCards 
+          totalProperties={totalProperties}
+          totalTenants={totalTenants}
+          occupiedProperties={occupiedProperties}
+          vacantProperties={vacantProperties}
+          pendingRent={pendingRent}
+          pendingMaintenance={pendingMaintenance}
+        />
+      </Suspense>
 
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">租户总数</p>
-              <h3 className="text-2xl font-bold text-gray-800">{totalTenants}</h3>
-            </div>
-            <div className="p-3 bg-green-100 rounded-full">
-              <Users size={24} className="text-green-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">待收租金</p>
-              <h3 className="text-2xl font-bold text-gray-800">¥{pendingRent}</h3>
-            </div>
-            <div className="p-3 bg-yellow-100 rounded-full">
-              <DollarSign size={24} className="text-yellow-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-gray-600 text-sm">待处理维修</p>
-              <h3 className="text-2xl font-bold text-gray-800">{pendingMaintenance}</h3>
-            </div>
-            <div className="p-3 bg-red-100 rounded-full">
-              <AlertCircle size={24} className="text-red-600" />
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <Suspense fallback={<ChartSkeleton />}>
+          <RentChart 
+            rentStats={rentStats}
+            selectedRentYear={selectedRentYear}
+            maxRentTotal={maxRentTotal}
+            setSelectedRentYear={setSelectedRentYear}
+          />
+        </Suspense>
+        <Suspense fallback={<TodoSkeleton />}>
+          <TodoList todoItems={todoItems} />
+        </Suspense>
       </div>
 
-      {/* 图表和待办事项 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 租金统计图表 */}
-        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-800">租金收入趋势</h3>
-            <TrendingUp size={20} className="text-blue-600" />
-          </div>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={rentStats}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis domain={[0, getYAxisMax(maxRentTotal)]} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="rent" name="房租" stackId="a" fill="#3182ce" />
-              <Bar dataKey="water" name="水费" stackId="a" fill="#4299e1" />
-              <Bar dataKey="electricity" name="电费" stackId="a" fill="#38a169" />
-              <Bar dataKey="internet" name="上网费" stackId="a" fill="#805ad5" />
-              <Bar dataKey="sanitation" name="卫生费" stackId="a" fill="#dd6b20" />
-              <Bar dataKey="propertyFee" name="物业费" stackId="a" fill="#e53e3e" />
-            </BarChart>
-          </ResponsiveContainer>
-          
-          {/* 年份选择器 */}
-            <div className="mt-4 flex justify-center">
-              <div className="flex items-center">
-                <label htmlFor="year-select" className="mr-2 text-gray-600">年份：</label>
-                <select
-                  id="year-select"
-                  value={selectedRentYear}
-                  onChange={(e) => setSelectedRentYear(Number(e.target.value))}
-                  className="border border-gray-300 rounded-md px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {/* 提取所有房租收款通知单中的年份 */}
-                  {Array.from(new Set(
-                    rentReceipts
-                      .filter(receipt => receipt.month)
-                      .map(receipt => parseInt(receipt.month.split('-')[0]))
-                      .concat(new Date().getFullYear()) // 确保包含当前年份
-                  )).sort((a, b) => b - a).map(year => (
-                    <option key={year} value={year}>{year}年</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-        </div>
-
-        {/* 待办事项 */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">待办事项</h3>
-          <div className="space-y-3">
-            {todoItems.map((item) => (
-              <div key={item.id} className="flex items-center justify-between p-3 border rounded-md">
-                <span className="flex items-center">
-                  <input type="checkbox" className="mr-3" />
-                  {item.title}
-                </span>
-                <span className={`text-xs px-2 py-1 rounded-full ${item.status === '已完成' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                  {item.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* 水电趋势图表和合同到期提醒 */}
-        <div className="lg:col-span-3">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* 水电趋势图表 */}
-            <div className="bg-white p-6 rounded-lg shadow-md">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">水电趋势</h3>
-                <TrendingUp size={20} className="text-blue-600" />
-              </div>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={utilityStats}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis domain={[0, getYAxisMax(maxUtilityTotal)]} allowDecimals={false} />
-                  <Tooltip content={<UtilityTooltip />} />
-                  <Bar dataKey="water" name="水费" stackId="a" fill="#4299e1" />
-                  <Bar dataKey="electricity" name="电费" stackId="a" fill="#38a169" />
-                </BarChart>
-              </ResponsiveContainer>
-              
-              {/* 年份选择器 */}
-              <div className="mt-4 flex justify-center">
-                <div className="flex items-center">
-                  <label htmlFor="utility-year-select" className="mr-2 text-gray-600">年份：</label>
-                  <select
-                    id="utility-year-select"
-                    value={selectedUtilityYear}
-                    onChange={(e) => setSelectedUtilityYear(Number(e.target.value))}
-                    className="border border-gray-300 rounded-md px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {/* 提取所有水电账单中的年份 */}
-                    {Array.from(new Set(
-                      utilityBills
-                        .filter(bill => bill.startDate)
-                        .map(bill => new Date(bill.startDate).getFullYear())
-                        .concat(new Date().getFullYear()) // 确保包含当前年份
-                    )).sort((a, b) => b - a).map(year => (
-                      <option key={year} value={year}>{year}年</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-            
-            {/* 合同到期提醒 */}
-            <div className="bg-white p-6 rounded-lg shadow-md">
-              <h3 className="text-lg font-semibold text-gray-800 mb-4">合同到期提醒</h3>
-              <div className="space-y-3">
-                {contracts
-                  .filter(c => c.status === '有效')
-                  .map(contract => {
-                    const endDate = new Date(contract.endDate);
-                    const now = new Date();
-                    const timeDiff = endDate.getTime() - now.getTime();
-                    const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
-                    
-                    if (daysDiff <= 30 && daysDiff > 0) {
-                      const tenant = tenants.find(t => t.id === contract.tenantId);
-                      const property = properties.find(p => p.id === contract.propertyId);
-                      return (
-                        <div key={contract.id} className="flex items-center justify-between p-3 border rounded-md">
-                          <span className="flex items-center">
-                            <input type="checkbox" className="mr-3" />
-                            {tenant?.name || '租户'} - {property?.name || '房源'}
-                          </span>
-                          <span className="text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-800">
-                            剩余{daysDiff}天
-                          </span>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })
-                  .filter(Boolean) || (
-                    <div className="flex items-center justify-between p-3 border rounded-md">
-                      <span className="flex items-center">
-                        <input type="checkbox" className="mr-3" />
-                        暂无合同到期提醒
-                      </span>
-                      <span className="text-xs px-2 py-1 rounded-full bg-green-100 text-green-800">
-                        已完成
-                      </span>
-                    </div>
-                  )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <Suspense fallback={<ChartSkeleton />}>
+          <UtilityChart 
+            utilityStats={utilityStats}
+            selectedUtilityYear={selectedUtilityYear}
+            maxUtilityTotal={maxUtilityTotal}
+            setSelectedUtilityYear={setSelectedUtilityYear}
+          />
+        </Suspense>
+        <Suspense fallback={<CircularProgressSkeleton />}>
+          <OccupancyRate 
+            occupiedProperties={occupiedProperties}
+            totalProperties={totalProperties}
+            vacantProperties={vacantProperties}
+          />
+        </Suspense>
       </div>
     </div>
   );

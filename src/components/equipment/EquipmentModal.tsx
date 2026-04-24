@@ -487,12 +487,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="meterId" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReading.meterId" className="block text-sm font-medium text-gray-700 mb-1">
                     选择表具
                   </label>
                   <select
-                    id="meterId"
-                    name="meterId"
+                    id="meterReading.meterId"
+                    name="meterReading.meterId"
                     value={formData.meterReading.meterId}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -507,13 +507,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="meterType" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReading.meterType" className="block text-sm font-medium text-gray-700 mb-1">
                     表类型
                   </label>
                   <input
                     type="text"
-                    id="meterType"
-                    name="meterType"
+                    id="meterReading.meterType"
+                    name="meterReading.meterType"
                     value={formData.meterReading.meterType === 'water' ? '水表' : '电表'}
                     disabled
                     className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
@@ -522,26 +522,26 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="meterNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReading.meterNumber" className="block text-sm font-medium text-gray-700 mb-1">
                     表编号
                   </label>
                   <input
                     type="text"
-                    id="meterNumber"
-                    name="meterNumber"
+                    id="meterReading.meterNumber"
+                    name="meterReading.meterNumber"
                     value={formData.meterReading.meterNumber}
                     disabled
                     className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
                   />
                 </div>
                 <div>
-                  <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReading.propertyId" className="block text-sm font-medium text-gray-700 mb-1">
                     房号
                   </label>
                   <input
                     type="text"
-                    id="propertyId"
-                    name="propertyId"
+                    id="meterReading.propertyId"
+                    name="meterReading.propertyId"
                     value={properties.find(p => p.id === formData.meterReading.propertyId)?.name || '未绑定'}
                     disabled
                     className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
@@ -550,13 +550,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="readingValue" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReading.readingValue" className="block text-sm font-medium text-gray-700 mb-1">
                     抄表值
                   </label>
                   <input
                     type="number"
-                    id="readingValue"
-                    name="readingValue"
+                    id="meterReading.readingValue"
+                    name="meterReading.readingValue"
                     value={formData.meterReading.readingValue}
                     onChange={onChange}
                     step="0.01"
@@ -565,13 +565,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="readingDate" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReading.readingDate" className="block text-sm font-medium text-gray-700 mb-1">
                     抄表日期
                   </label>
                   <input
                     type="datetime-local"
-                    id="readingDate"
-                    name="readingDate"
+                    id="meterReading.readingDate"
+                    name="meterReading.readingDate"
                     value={formData.meterReading.readingDate}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -580,20 +580,20 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 </div>
               </div>
               <div>
-                <label htmlFor="readingType" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="meterReading.readingType" className="block text-sm font-medium text-gray-700 mb-1">
                   抄表类型
                 </label>
                 <input
                   type="text"
-                  id="readingType"
-                  name="readingType"
+                  id="meterReading.readingType"
+                  name="meterReading.readingType"
                   value="人工抄表"
                   disabled
                   className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-100"
                 />
                 <input
                   type="hidden"
-                  name="readingType"
+                  name="meterReading.readingType"
                   value="manual"
                 />
               </div>
@@ -603,13 +603,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
           {modalType === 'meter-reading-rule' && (
             <>
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="meterReadingRule.name" className="block text-sm font-medium text-gray-700 mb-1">
                   规则名称
                 </label>
                 <input
                   type="text"
-                  id="name"
-                  name="name"
+                  id="meterReadingRule.name"
+                  name="meterReadingRule.name"
                   value={formData.meterReadingRule.name}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -618,12 +618,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="meterId" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReadingRule.meterId" className="block text-sm font-medium text-gray-700 mb-1">
                     选择表具
                   </label>
                   <select
-                    id="meterId"
-                    name="meterId"
+                    id="meterReadingRule.meterId"
+                    name="meterReadingRule.meterId"
                     value={formData.meterReadingRule.meterId}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -638,12 +638,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReadingRule.propertyId" className="block text-sm font-medium text-gray-700 mb-1">
                     房号
                   </label>
                   <select
-                    id="propertyId"
-                    name="propertyId"
+                    id="meterReadingRule.propertyId"
+                    name="meterReadingRule.propertyId"
                     value={formData.meterReadingRule.propertyId}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -660,13 +660,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="readingTime" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReadingRule.readingTime" className="block text-sm font-medium text-gray-700 mb-1">
                     抄表时间
                   </label>
                   <input
                     type="time"
-                    id="readingTime"
-                    name="readingTime"
+                    id="meterReadingRule.readingTime"
+                    name="meterReadingRule.readingTime"
                     value={formData.meterReadingRule.readingTime}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -674,12 +674,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="cycle" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReadingRule.cycle" className="block text-sm font-medium text-gray-700 mb-1">
                     抄表周期
                   </label>
                   <select
-                    id="cycle"
-                    name="cycle"
+                    id="meterReadingRule.cycle"
+                    name="meterReadingRule.cycle"
                     value={formData.meterReadingRule.cycle}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -694,12 +694,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               
               {formData.meterReadingRule.cycle === 'weekly' && (
                 <div className="mt-4">
-                  <label htmlFor="weekDay" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReadingRule.weekDay" className="block text-sm font-medium text-gray-700 mb-1">
                     周几
                   </label>
                   <select
-                    id="weekDay"
-                    name="weekDay"
+                    id="meterReadingRule.weekDay"
+                    name="meterReadingRule.weekDay"
                     value={formData.meterReadingRule.weekDay}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -719,12 +719,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               {formData.meterReadingRule.cycle === 'monthly' && (
                 <div className="mt-4 space-y-4">
                   <div>
-                    <label htmlFor="monthDay" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="meterReadingRule.monthDay" className="block text-sm font-medium text-gray-700 mb-1">
                       每月几日
                     </label>
                     <select
-                      id="monthDay"
-                      name="monthDay"
+                      id="meterReadingRule.monthDay"
+                      name="meterReadingRule.monthDay"
                       value={formData.meterReadingRule.monthDay}
                       onChange={onChange}
                       className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -738,13 +738,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   <div className="flex items-center">
                     <input
                       type="checkbox"
-                      id="useLastDay"
-                      name="useLastDay"
+                      id="meterReadingRule.useLastDay"
+                      name="meterReadingRule.useLastDay"
                       checked={formData.meterReadingRule.useLastDay}
                       onChange={onChange}
                       className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                     />
-                    <label htmlFor="useLastDay" className="ml-2 block text-sm text-gray-700">
+                    <label htmlFor="meterReadingRule.useLastDay" className="ml-2 block text-sm text-gray-700">
                       使用每月最后一天
                     </label>
                   </div>
@@ -754,13 +754,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               <div className="flex items-center mt-4">
                 <input
                   type="checkbox"
-                  id="active"
-                  name="active"
+                  id="meterReadingRule.active"
+                  name="meterReadingRule.active"
                   checked={formData.meterReadingRule.active}
                   onChange={onChange}
                   className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                 />
-                <label htmlFor="active" className="ml-2 block text-sm text-gray-700">
+                <label htmlFor="meterReadingRule.active" className="ml-2 block text-sm text-gray-700">
                   启用规则
                 </label>
               </div>

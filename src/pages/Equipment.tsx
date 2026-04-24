@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
+import { Plus } from 'lucide-react';
 import { 
   EquipmentList, 
   MaintenanceRecords, 
   EquipmentStatus, 
-  SmartMeterManager,
   EquipmentModal 
 } from '../components/equipment';
 import type { Equipment, MaintenanceRecord, SmartMeter, MeterReading, MeterReadingRule } from '../types';
@@ -15,9 +15,9 @@ const Equipment: React.FC = () => {
     equipment, 
     properties, 
     maintenanceRecords, 
-    smartMeters,
-    meterReadings,
-    meterReadingRules,
+    smartMeters, 
+    meterReadings, 
+    meterReadingRules, 
     addEquipment, 
     updateEquipment, 
     deleteEquipment,
@@ -28,35 +28,23 @@ const Equipment: React.FC = () => {
     updateSmartMeter,
     deleteSmartMeter,
     addMeterReading,
+    updateMeterReading,
     deleteMeterReading,
     addMeterReadingRule,
     updateMeterReadingRule,
-    deleteMeterReadingRule
+    deleteMeterReadingRule,
+    updateMeterStatus
   } = useAppStore();
   const { isAdmin } = useAuthStore();
 
   const [activeTab, setActiveTab] = useState(() => {
     const saved = localStorage.getItem('equipment-active-tab');
-    return saved || 'smart-meter';
+    return saved === 'smart-meter' ? 'list' : (saved || 'list');
   });
   
-  const [activeSmartMeterTab, setActiveSmartMeterTab] = useState(() => {
-    const saved = localStorage.getItem('equipment-smart-meter-tab');
-    return saved || 'reading';
-  });
-  
-  const [currentSmartMeterTab, setCurrentSmartMeterTab] = useState(() => {
-    const saved = localStorage.getItem('equipment-smart-meter-tab');
-    return saved || 'reading';
-  });
-
   useEffect(() => {
     localStorage.setItem('equipment-active-tab', activeTab);
   }, [activeTab]);
-
-  useEffect(() => {
-    localStorage.setItem('equipment-smart-meter-tab', activeSmartMeterTab);
-  }, [activeSmartMeterTab]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'equipment' | 'maintenance' | 'smart-meter' | 'meter-reading' | 'meter-reading-rule'>('equipment');
   const [editingItem, setEditingItem] = useState<Equipment | MaintenanceRecord | SmartMeter | MeterReading | MeterReadingRule | null>(null);
@@ -81,7 +69,7 @@ const Equipment: React.FC = () => {
       meterNumber: '',
       meterType: 'water' as 'water' | 'electricity',
       propertyId: '',
-      protocol: 'modbus-rtu' as const,
+      protocol: 'modbus-rtu' as 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet',
       port: '',
       baudRate: 9600,
       slaveId: 1,
@@ -94,7 +82,7 @@ const Equipment: React.FC = () => {
       meterType: 'water' as 'water' | 'electricity',
       propertyId: '',
       readingValue: 0,
-      readingDate: new Date().toISOString().substring(0, 16),
+      readingDate: new Date().toISOString().slice(0, 16),
       readingType: 'manual' as 'auto' | 'manual' | 'remote',
     },
     meterReadingRule: {
@@ -102,8 +90,8 @@ const Equipment: React.FC = () => {
       meterId: '',
       propertyId: '',
       meterType: 'water' as 'water' | 'electricity',
-      readingTime: '03:00',
-      cycle: 'monthly' as 'daily' | 'weekly' | 'monthly',
+      readingTime: '00:00',
+      cycle: 'daily' as 'daily' | 'weekly' | 'monthly',
       weekDay: 1,
       monthDay: 1,
       useLastDay: false,
@@ -111,82 +99,76 @@ const Equipment: React.FC = () => {
     },
   });
 
-  const handleOpenModal = (type: 'equipment' | 'maintenance' | 'smart-meter' | 'meter-reading' | 'meter-reading-rule', item: Equipment | MaintenanceRecord | SmartMeter | MeterReading | MeterReadingRule | null = null) => {
-    setCurrentSmartMeterTab(activeSmartMeterTab);
+  const handleOpenModal = (type: 'equipment' | 'maintenance' | 'smart-meter' | 'meter-reading' | 'meter-reading-rule', item: any = null) => {
     setModalType(type);
     if (item) {
       setEditingItem(item);
       if (type === 'equipment') {
-        const eqItem = item as Equipment;
         setFormData(prev => ({
           ...prev,
           equipment: {
-            name: eqItem.name,
-            type: eqItem.type,
-            propertyId: eqItem.propertyId,
-            status: eqItem.status,
-            purchaseDate: eqItem.purchaseDate,
-            warrantyEndDate: eqItem.warrantyEndDate,
+            name: item.name,
+            type: item.type,
+            propertyId: item.propertyId,
+            status: item.status,
+            purchaseDate: item.purchaseDate,
+            warrantyEndDate: item.warrantyEndDate,
           },
         }));
       } else if (type === 'maintenance') {
-        const mrItem = item as MaintenanceRecord;
         setFormData(prev => ({
           ...prev,
           maintenance: {
-            equipmentId: mrItem.equipmentId,
-            propertyId: mrItem.propertyId,
-            description: mrItem.description,
-            date: mrItem.date,
-            cost: mrItem.cost,
-            status: mrItem.status,
+            equipmentId: item.equipmentId,
+            propertyId: item.propertyId,
+            description: item.description,
+            date: item.date,
+            cost: item.cost,
+            status: item.status,
           },
         }));
       } else if (type === 'smart-meter') {
-        const smItem = item as SmartMeter;
         setFormData(prev => ({
           ...prev,
           smartMeter: {
-            meterNumber: smItem.meterNumber,
-            meterType: smItem.meterType,
-            propertyId: smItem.propertyId,
-            protocol: smItem.protocol,
-            port: smItem.port,
-            baudRate: smItem.baudRate,
-            slaveId: smItem.slaveId,
-            ipAddress: smItem.ipAddress,
-            deviceAddress: smItem.deviceAddress,
+            meterNumber: item.meterNumber,
+            meterType: item.meterType,
+            propertyId: item.propertyId,
+            protocol: item.protocol,
+            port: item.port || '',
+            baudRate: item.baudRate || 9600,
+            slaveId: item.slaveId || 1,
+            ipAddress: item.ipAddress || '',
+            deviceAddress: item.deviceAddress || '',
           },
         }));
       } else if (type === 'meter-reading') {
-        const mrItem = item as MeterReading;
         setFormData(prev => ({
           ...prev,
           meterReading: {
-            meterId: mrItem.meterId,
-            meterNumber: mrItem.meterNumber,
-            meterType: mrItem.meterType,
-            propertyId: mrItem.propertyId,
-            readingValue: mrItem.readingValue,
-            readingDate: mrItem.readingDate,
-            readingType: mrItem.readingType,
+            meterId: item.meterId,
+            meterNumber: item.meterNumber,
+            meterType: item.meterType,
+            propertyId: item.propertyId,
+            readingValue: item.readingValue,
+            readingDate: item.readingDate,
+            readingType: item.readingType,
           },
         }));
       } else if (type === 'meter-reading-rule') {
-        const mrrItem = item as MeterReadingRule;
         setFormData(prev => ({
           ...prev,
           meterReadingRule: {
-            name: mrrItem.name,
-            meterId: mrrItem.meterId,
-            propertyId: mrrItem.propertyId,
-            meterType: mrrItem.meterType,
-            readingTime: mrrItem.readingTime,
-            cycle: mrrItem.cycle,
-            weekDay: mrrItem.weekDay || 1,
-            monthDay: mrrItem.monthDay || 1,
-            useLastDay: mrrItem.useLastDay || false,
-            active: mrrItem.active,
+            name: item.name,
+            meterId: item.meterId || '',
+            propertyId: item.propertyId || '',
+            meterType: item.meterType,
+            readingTime: item.readingTime,
+            cycle: item.cycle,
+            weekDay: item.weekDay || 1,
+            monthDay: item.monthDay || 1,
+            useLastDay: item.useLastDay || false,
+            active: item.active,
           },
         }));
       }
@@ -221,9 +203,9 @@ const Equipment: React.FC = () => {
           ...prev,
           smartMeter: {
             meterNumber: '',
-            meterType: activeSmartMeterTab === 'electricity' ? 'electricity' : activeSmartMeterTab === 'water' ? 'water' : 'water' as 'water' | 'electricity',
+            meterType: 'water' as 'water' | 'electricity',
             propertyId: '',
-            protocol: 'modbus-rtu' as const,
+            protocol: 'modbus-rtu' as 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet',
             port: '',
             baudRate: 9600,
             slaveId: 1,
@@ -240,7 +222,7 @@ const Equipment: React.FC = () => {
             meterType: 'water' as 'water' | 'electricity',
             propertyId: '',
             readingValue: 0,
-            readingDate: new Date().toISOString().substring(0, 16),
+            readingDate: new Date().toISOString().slice(0, 16),
             readingType: 'manual' as 'auto' | 'manual' | 'remote',
           },
         }));
@@ -252,7 +234,7 @@ const Equipment: React.FC = () => {
             meterId: '',
             propertyId: '',
             meterType: 'water' as 'water' | 'electricity',
-            readingTime: new Date().toISOString().substring(11, 16),
+            readingTime: '00:00',
             cycle: 'daily' as 'daily' | 'weekly' | 'monthly',
             weekDay: 1,
             monthDay: 1,
@@ -267,7 +249,6 @@ const Equipment: React.FC = () => {
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    setActiveSmartMeterTab(currentSmartMeterTab);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -297,70 +278,24 @@ const Equipment: React.FC = () => {
         },
       }));
     } else if (modalType === 'meter-reading') {
-      if (name === 'meterId') {
-        const meterId = value;
-        const meter = smartMeters.find(m => m.id === meterId);
-        if (meter) {
-          setFormData(prev => ({
-            ...prev,
-            meterReading: {
-              ...prev.meterReading,
-              meterId,
-              meterNumber: meter.meterNumber,
-              meterType: meter.meterType,
-              propertyId: meter.propertyId
-            }
-          }));
-        }
-      } else {
+      if (name.startsWith('meterReading.')) {
+        const fieldName = name.replace('meterReading.', '');
         setFormData(prev => ({
           ...prev,
           meterReading: {
             ...prev.meterReading,
-            [name]: name === 'readingValue' ? parseFloat(value) : value
+            [fieldName]: fieldName === 'readingValue' ? parseFloat(value) : value
           },
         }));
       }
     } else if (modalType === 'meter-reading-rule') {
-      if (name === 'meterId') {
-        const meterId = value;
-        const meter = smartMeters.find(m => m.id === meterId);
-        if (meter) {
-          const property = properties.find(p => p.id === meter.propertyId);
-          const meterTypeText = meter.meterType === 'water' ? '水表' : '电表';
-          const ruleName = property ? `${property.name} ${meterTypeText}抄表规则` : `${meterTypeText}抄表规则`;
-          
-          setFormData(prev => ({
-            ...prev,
-            meterReadingRule: {
-              ...prev.meterReadingRule,
-              meterId,
-              meterType: meter.meterType,
-              propertyId: meter.propertyId,
-              name: ruleName
-            }
-          }));
-        }
-      } else if (name === 'propertyId') {
-        const propertyId = value;
-        const property = properties.find(p => p.id === propertyId);
-        const meterTypeText = formData.meterReadingRule.meterType === 'water' ? '水表' : '电表';
-        const ruleName = property ? `${property.name} ${meterTypeText}抄表规则` : `${meterTypeText}抄表规则`;
-        
+      if (name.startsWith('meterReadingRule.')) {
+        const fieldName = name.replace('meterReadingRule.', '');
         setFormData(prev => ({
           ...prev,
           meterReadingRule: {
             ...prev.meterReadingRule,
-            propertyId,
-            name: ruleName
-          }
-        }));
-      } else {
-        setFormData(prev => ({
-          ...prev,
-          meterReadingRule: {
-            ...prev.meterReadingRule,
-            [name]: name === 'weekDay' || name === 'monthDay' ? parseInt(value) : type === 'checkbox' ? checked : value
+            [fieldName]: fieldName === 'weekDay' || fieldName === 'monthDay' ? parseInt(value) : fieldName === 'useLastDay' || fieldName === 'active' ? checked : value
           },
         }));
       }
@@ -383,17 +318,21 @@ const Equipment: React.FC = () => {
       }
     } else if (modalType === 'smart-meter') {
       if (editingItem) {
-        updateSmartMeter((editingItem as SmartMeter).id, formData.smartMeter);
+        updateSmartMeter((editingItem as SmartMeter).id, {
+          ...formData.smartMeter,
+          status: (editingItem as SmartMeter).status
+        });
       } else {
-        addSmartMeter({ ...formData.smartMeter, status: 'offline' });
+        addSmartMeter({
+          ...formData.smartMeter,
+          status: 'offline' as 'online' | 'offline' | 'error'
+        });
       }
     } else if (modalType === 'meter-reading') {
-      if (!editingItem) {
-        // 确保抄表类型为人工抄表
-        addMeterReading({
-          ...formData.meterReading,
-          readingType: 'manual'
-        });
+      if (editingItem) {
+        updateMeterReading((editingItem as MeterReading).id, formData.meterReading);
+      } else {
+        addMeterReading(formData.meterReading);
       }
     } else if (modalType === 'meter-reading-rule') {
       if (editingItem) {
@@ -403,7 +342,6 @@ const Equipment: React.FC = () => {
       }
     }
     setIsModalOpen(false);
-    setActiveSmartMeterTab(currentSmartMeterTab);
   };
 
   const handleDelete = (type: 'equipment' | 'maintenance' | 'smart-meter' | 'meter-reading' | 'meter-reading-rule', id: string) => {
@@ -422,30 +360,7 @@ const Equipment: React.FC = () => {
     }
   };
 
-  const handleSmartMeterTabChange = (tab: string) => {
-    setActiveSmartMeterTab(tab);
-    setCurrentSmartMeterTab(tab);
-  };
 
-  const handleBeforeOpenElectricityModal = () => {
-    setFormData(prev => ({
-      ...prev,
-      smartMeter: {
-        ...prev.smartMeter,
-        meterType: 'electricity'
-      }
-    }));
-  };
-
-  const handleBeforeOpenWaterModal = () => {
-    setFormData(prev => ({
-      ...prev,
-      smartMeter: {
-        ...prev.smartMeter,
-        meterType: 'water'
-      }
-    }));
-  };
 
   return (
     <div className="p-6">
@@ -454,17 +369,29 @@ const Equipment: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-800">设备管理</h1>
           <p className="text-gray-600">管理所有设备和维护记录</p>
         </div>
+        {activeTab === 'list' && (
+          <button
+            onClick={() => handleOpenModal('equipment')}
+            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+          >
+            <Plus size={18} className="mr-2" />
+            添加设备
+          </button>
+        )}
+        {activeTab === 'maintenance' && (
+          <button
+            onClick={() => handleOpenModal('maintenance')}
+            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+          >
+            <Plus size={18} className="mr-2" />
+            添加记录
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-lg shadow-md mb-6">
         <div className="border-b border-gray-200">
           <nav className="flex -mb-px">
-            <button
-              onClick={() => setActiveTab('smart-meter')}
-              className={`px-6 py-4 border-b-2 font-medium text-sm ${activeTab === 'smart-meter' ? 'border-blue-900 text-blue-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
-            >
-              水电抄表
-            </button>
             <button
               onClick={() => setActiveTab('list')}
               className={`px-6 py-4 border-b-2 font-medium text-sm ${activeTab === 'list' ? 'border-blue-900 text-blue-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
@@ -515,22 +442,7 @@ const Equipment: React.FC = () => {
             />
           )}
 
-          {activeTab === 'smart-meter' && (
-            <SmartMeterManager
-              smartMeters={smartMeters}
-              meterReadings={meterReadings}
-              meterReadingRules={meterReadingRules}
-              properties={properties}
-              isAdmin={isAdmin}
-              activeSmartMeterTab={activeSmartMeterTab}
-              onTabChange={handleSmartMeterTabChange}
-              onOpenModal={handleOpenModal}
-              onDelete={handleDelete}
-              onAddMeterReading={addMeterReading}
-              onBeforeOpenElectricityModal={handleBeforeOpenElectricityModal}
-              onBeforeOpenWaterModal={handleBeforeOpenWaterModal}
-            />
-          )}
+
         </div>
       </div>
 
@@ -541,8 +453,8 @@ const Equipment: React.FC = () => {
         formData={formData}
         equipment={equipment}
         properties={properties}
-        smartMeters={smartMeters}
-        activeSmartMeterTab={activeSmartMeterTab}
+        smartMeters={[]}
+        activeSmartMeterTab="reading"
         onChange={handleChange}
         onSubmit={handleSubmit}
         onClose={handleCloseModal}

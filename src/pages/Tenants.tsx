@@ -1,23 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
 import { Plus, Edit, Trash2, Search } from 'lucide-react';
+import { Tenant } from '../types';
 
 const Tenants: React.FC = () => {
   const { tenants, properties, addTenant, updateTenant, deleteTenant } = useAppStore();
   const { isAdmin } = useAuthStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingTenant, setEditingTenant] = useState<any>(null);
+  const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     gender: '',
     idCard: '',
     propertyId: '',
-    status: '租住中',
+    status: '已入住',
+    filter: {
+      name: '',
+      phone: '',
+      status: '',
+    },
   });
+  const [filteredTenants, setFilteredTenants] = useState(tenants);
 
-  const handleOpenModal = (tenant: any = null) => {
+  // 监听租户变化，自动更新筛选后的列表
+  useEffect(() => {
+    const filtered = tenants.filter(tenant => {
+      if (formData.filter.name && !tenant.name.toLowerCase().includes(formData.filter.name.toLowerCase())) return false;
+      if (formData.filter.phone && !tenant.phone.includes(formData.filter.phone)) return false;
+      if (formData.filter.status && tenant.status !== formData.filter.status) return false;
+      return true;
+    });
+    setFilteredTenants(filtered);
+  }, [tenants, formData.filter]);
+
+  const handleOpenModal = (tenant: Tenant | null = null) => {
     if (tenant) {
       setEditingTenant(tenant);
       setFormData({
@@ -26,7 +44,8 @@ const Tenants: React.FC = () => {
         gender: tenant.gender || '',
         idCard: tenant.idCard,
         propertyId: tenant.propertyId,
-        status: tenant.status || '租住中',
+        status: tenant.status || '已入住',
+        filter: formData.filter,
       });
     } else {
       setEditingTenant(null);
@@ -36,7 +55,8 @@ const Tenants: React.FC = () => {
         gender: '',
         idCard: '',
         propertyId: '',
-        status: '租住中',
+        status: '已入住',
+        filter: formData.filter,
       });
     }
     setIsModalOpen(true);
@@ -69,7 +89,8 @@ const Tenants: React.FC = () => {
       gender: '',
       idCard: '',
       propertyId: '',
-      status: '租住中',
+      status: '已入住',
+      filter: formData.filter,
     });
     setIsModalOpen(false);
   };
@@ -98,23 +119,126 @@ const Tenants: React.FC = () => {
 
       {/* 搜索和筛选 */}
       <div className="bg-white p-4 rounded-lg shadow-md mb-6">
-        <div className="flex items-center">
-          <div className="relative flex-1">
-            <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="flex-1 min-w-[150px]">
+            <label htmlFor="filter-name" className="block text-sm font-medium text-gray-700 mb-1">
+              租户姓名
+            </label>
+            <div className="relative">
+              <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                id="filter-name"
+                name="name"
+                value={formData.filter.name}
+                onChange={(e) => setFormData(prev => ({
+                  ...prev,
+                  filter: {
+                    ...prev.filter,
+                    name: e.target.value
+                  }
+                }))}
+                placeholder="搜索租户姓名"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+          <div className="flex-1 min-w-[150px]">
+            <label htmlFor="filter-phone" className="block text-sm font-medium text-gray-700 mb-1">
+              联系电话
+            </label>
             <input
               type="text"
-              placeholder="搜索租户"
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              id="filter-phone"
+              name="phone"
+              value={formData.filter.phone}
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                filter: {
+                  ...prev.filter,
+                  phone: e.target.value
+                }
+              }))}
+              placeholder="搜索联系电话"
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <select className="ml-4 px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="">全部状态</option>
-            <option value="租住中">租住中</option>
-            <option value="已退租">已退租</option>
-            <option value="待入住">待入住</option>
-            <option value="已逾期">已逾期</option>
-            <option value="已解约">已解约</option>
-          </select>
+          <div className="flex-1 min-w-[150px]">
+            <label htmlFor="filter-status" className="block text-sm font-medium text-gray-700 mb-1">
+              租户状态
+            </label>
+            <select
+              id="filter-status"
+              name="status"
+              value={formData.filter.status}
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                filter: {
+                  ...prev.filter,
+                  status: e.target.value
+                }
+              }))}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">全部状态</option>
+              <option value="已入住">已入住</option>
+              <option value="已退租">已退租</option>
+              <option value="待入住">待入住</option>
+              <option value="已逾期">已逾期</option>
+              <option value="已解约">已解约</option>
+            </select>
+          </div>
+          <div className="flex space-x-2">
+            <button
+              onClick={() => {
+                // 执行查询逻辑
+                const filtered = tenants.filter(tenant => {
+                  if (formData.filter.name && !tenant.name.toLowerCase().includes(formData.filter.name.toLowerCase())) return false;
+                  if (formData.filter.phone && !tenant.phone.includes(formData.filter.phone)) return false;
+                  if (formData.filter.status && tenant.status !== formData.filter.status) return false;
+                  return true;
+                });
+                setFilteredTenants(filtered);
+              }}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+            >
+              查询
+            </button>
+            <button
+              onClick={() => {
+                // 导出逻辑
+                const csvContent = [
+                  ['序号', '姓名', '电话', '性别', '身份证号', '房源房号', '租户状态'].join(','),
+                  ...filteredTenants.map((tenant, index) => {
+                    const property = properties.find(p => p.id === tenant.propertyId);
+                    return [
+                      index + 1,
+                      tenant.name,
+                      tenant.phone,
+                      tenant.gender || '-',
+                      tenant.idCard,
+                      property?.name || '未分配',
+                      tenant.status
+                    ].join(',');
+                  })
+                ].join('\n');
+                
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `租户列表-${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+              }}
+              className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+            >
+              导出
+            </button>
+          </div>
         </div>
       </div>
 
@@ -126,7 +250,7 @@ const Tenants: React.FC = () => {
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                房源房号
+                序号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 姓名
@@ -141,7 +265,10 @@ const Tenants: React.FC = () => {
                 身份证号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                状态
+                房源房号
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                租户状态
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 操作
@@ -149,12 +276,12 @@ const Tenants: React.FC = () => {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {tenants.map((tenant) => {
+            {filteredTenants.map((tenant, index) => {
               const property = properties.find(p => p.id === tenant.propertyId);
               return (
                 <tr key={tenant.id}>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {property?.name || '未分配'}
+                    {index + 1}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {tenant.name}
@@ -168,30 +295,40 @@ const Tenants: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {tenant.idCard}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {property?.name || '未分配'}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${tenant.status === '租住中' ? 'bg-green-100 text-green-800' : tenant.status === '已退租' ? 'bg-gray-100 text-gray-800' : tenant.status === '待入住' ? 'bg-blue-100 text-blue-800' : tenant.status === '已逾期' ? 'bg-red-100 text-red-800' : tenant.status === '已解约' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}`}>
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${tenant.status === '已入住' ? 'bg-green-100 text-green-800' : tenant.status === '已退租' ? 'bg-gray-100 text-gray-800' : tenant.status === '待入住' ? 'bg-blue-100 text-blue-800' : tenant.status === '已逾期' ? 'bg-red-100 text-red-800' : tenant.status === '已解约' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}`}>
                       {tenant.status}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <button
                       onClick={() => handleOpenModal(tenant)}
-                      className="text-blue-600 hover:text-blue-900 mr-3"
+                      className="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded-md hover:bg-blue-200 transition-colors mr-1"
                     >
-                      <Edit size={18} />
+                      编辑
                     </button>
                     {isAdmin() && (
                       <button
                         onClick={() => handleDelete(tenant.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-md hover:bg-red-200 transition-colors"
                       >
-                        <Trash2 size={18} />
+                        删除
                       </button>
                     )}
                   </td>
                 </tr>
               );
             })}
+            {filteredTenants.length === 0 && (
+              <tr>
+                <td colSpan={8} className="px-6 py-8 text-center text-gray-500">
+                  没有找到符合条件的租户
+                </td>
+              </tr>
+            )}
           </tbody>
             </table>
           </div>
@@ -274,11 +411,12 @@ const Tenants: React.FC = () => {
                   />
                 </div>
               </div>
-              <div>
-                <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
-                  房源房号
-                </label>
-                <select
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                    房源房号
+                  </label>
+                  <select
                   id="propertyId"
                   name="propertyId"
                   value={formData.propertyId}
@@ -286,32 +424,33 @@ const Tenants: React.FC = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   required
                 >
-                  <option value="">请选择</option>
+                  <option value="">请选择入住的房间</option>
                   {properties.map((property) => (
                     <option key={property.id} value={property.id}>
                       {property.name}
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
-                  状态
-                </label>
-                <select
-                  id="status"
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  required
-                >
-                  <option value="租住中">租住中</option>
-                  <option value="已退租">已退租</option>
-                  <option value="待入住">待入住</option>
-                  <option value="已逾期">已逾期</option>
-                  <option value="已解约">已解约</option>
-                </select>
+                </div>
+                <div>
+                  <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                    租户状态
+                  </label>
+                  <select
+                    id="status"
+                    name="status"
+                    value={formData.status}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="已入住">已入住</option>
+                    <option value="已退租">已退租</option>
+                    <option value="待入住">待入住</option>
+                    <option value="已逾期">已逾期</option>
+                    <option value="已解约">已解约</option>
+                  </select>
+                </div>
               </div>
               <div className="flex justify-end space-x-3">
                 <button

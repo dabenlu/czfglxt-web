@@ -94,8 +94,8 @@ nsis:
     !macroend
 
     !addplugindir /x86-unicode "/Users/dabenlu/Library/Caches/electron-builder/nsis/nsis-resources-3.4.1/plugins/x86-unicode"
-    !include "/private/var/folders/h1/210xyfld70sf32b6yf14x_0c0000gn/T/t-rJuagm/1-messages.nsh"
-    !include "/private/var/folders/h1/210xyfld70sf32b6yf14x_0c0000gn/T/t-rJuagm/0-messages.nsh"
+    !include "/private/var/folders/h1/210xyfld70sf32b6yf14x_0c0000gn/T/t-dxGGyE/0-messages.nsh"
+    !include "/private/var/folders/h1/210xyfld70sf32b6yf14x_0c0000gn/T/t-dxGGyE/1-messages.nsh"
 
     Var newStartMenuLink
     Var oldStartMenuLink

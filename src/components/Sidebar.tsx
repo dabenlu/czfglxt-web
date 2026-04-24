@@ -9,7 +9,9 @@ import {
   Wrench, 
   Users as UserIcon, 
   Database, 
-  LogOut 
+  LogOut, 
+  Settings, 
+  Calendar 
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 
@@ -24,26 +26,21 @@ const Sidebar: React.FC = () => {
     { icon: <Users size={20} />, label: '租户管理', path: '/tenants', requireAdmin: true, requireManager: true, requireStaff: true },
     { icon: <FileText size={20} />, label: '合同管理', path: '/contracts', requireAdmin: true, requireManager: true, requireStaff: false },
     { icon: <DollarSign size={20} />, label: '租金管理', path: '/rent', requireAdmin: true, requireManager: true, requireStaff: true },
+    { icon: <Calendar size={20} />, label: '水电抄表', path: '/meter-reading', requireAdmin: true, requireManager: true, requireStaff: true },
     { icon: <Wrench size={20} />, label: '设备管理', path: '/equipment', requireAdmin: true, requireManager: true, requireStaff: false },
     { icon: <UserIcon size={20} />, label: '用户管理', path: '/users', requireAdmin: true, requireManager: false, requireStaff: false },
     { icon: <Database size={20} />, label: '备份恢复', path: '/backup-restore', requireAdmin: true, requireManager: false, requireStaff: false },
   ];
 
-  // 调试信息
-  console.log('Sidebar - user:', user);
-  console.log('Sidebar - user role:', user?.role);
-  console.log('Sidebar - isAdmin():', isAdmin());
-  console.log('Sidebar - isManager():', isManager());
-  console.log('Sidebar - isStaff():', isStaff());
-  console.log('Sidebar - 菜单项:', menuItems);
+
 
   return (
-    <div className="w-56 sm:w-48 md:w-56 bg-blue-900 text-white flex flex-col min-h-0">
+    <div className="w-48 sm:w-44 md:w-48 bg-blue-900 text-white flex flex-col min-h-0">
       <div className="p-3 border-b border-blue-800">
         <div className="flex justify-center mb-2">
           <img src="./LOGO.svg" alt="Logo" className="w-14 h-14" />
         </div>
-        <h1 className="text-lg font-bold text-center">DBL出租房管理系统V1.0</h1>
+        <h1 className="text-lg font-bold text-center">出租房管理系统V1.0</h1>
         {user && (
           <div className="mt-1 text-xs text-blue-100">
             <p className="text-center">欢迎，{user.name || user.username}</p>

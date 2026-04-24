@@ -53,6 +53,9 @@ backup*
 .env.local
 .env.*.local
 
+# npm configuration
+.npmrc
+
 # OS files
 Thumbs.db
 

@@ -126,28 +126,28 @@ const WaterMeterList: React.FC<WaterMeterListProps> = ({
                     <button
                       onClick={() => handleCheckCommunication(meter.id)}
                       disabled={checking.has(meter.id)}
-                      className="flex items-center text-blue-600 hover:text-blue-900 mr-3 disabled:text-gray-400 disabled:cursor-not-allowed"
+                      className="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded-md hover:bg-blue-200 transition-colors mr-1 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed flex items-center"
                       title="通讯检测"
                     >
                       {checking.has(meter.id) ? (
-                        <Loader2 size={18} className="animate-spin mr-1" />
+                        <Loader2 size={14} className="animate-spin mr-1" />
                       ) : (
-                        <Wifi size={18} className="mr-1" />
+                        <Wifi size={14} className="mr-1" />
                       )}
                       通讯检测
                     </button>
                     <button
                       onClick={() => onOpenModal('smart-meter', meter)}
-                      className="text-blue-600 hover:text-blue-900 mr-3"
+                      className="px-2 py-0.5 text-xs bg-blue-100 text-blue-800 rounded-md hover:bg-blue-200 transition-colors mr-1"
                     >
-                      <Edit size={18} />
+                      编辑
                     </button>
                     {isAdmin() && (
                       <button
                         onClick={() => onDelete('smart-meter', meter.id)}
-                        className="text-red-600 hover:text-red-900"
+                        className="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded-md hover:bg-red-200 transition-colors"
                       >
-                        <Trash2 size={18} />
+                        删除
                       </button>
                     )}
                   </td>
