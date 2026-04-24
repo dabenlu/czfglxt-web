@@ -15,8 +15,8 @@ class Scheduler {
     this.isRunning = true;
     console.log('调度器已启动');
     
-    // 每天检查一次抄表规则
-    this.scheduleTask('checkMeterReadingRules', this.checkMeterReadingRules.bind(this), 24 * 60 * 60 * 1000);
+    // 每分钟检查一次抄表规则（确保能匹配到设定的时间）
+    this.scheduleTask('checkMeterReadingRules', this.checkMeterReadingRules.bind(this), 60 * 1000);
     
     // 每天检查一次是否需要生成账单
     this.scheduleTask('checkBillGeneration', this.checkBillGeneration.bind(this), 24 * 60 * 60 * 1000);
@@ -53,12 +53,12 @@ class Scheduler {
     // 检查每个启用的抄表规则
     for (const rule of meterReadingRules) {
       if (!rule.active) continue;
-      
-      // 解析抄表时间
-      const [hours, minutes, seconds] = rule.readingTime.split(':').map(Number);
-      
-      // 检查时间是否匹配
-      if (hours !== currentHour || minutes !== currentMinute || seconds !== currentSecond) {
+
+      // 解析抄表时间（只比较小时和分钟，忽略秒）
+      const [hours, minutes] = rule.readingTime.split(':').map(Number);
+
+      // 检查时间是否匹配（分钟级精度）
+      if (hours !== currentHour || minutes !== currentMinute) {
         continue;
       }
       

@@ -3,6 +3,18 @@
  * 提供专业的合同排版转换功能
  */
 
+// HTML 转义函数（防止 XSS）
+function escapeHtml(text: string): string {
+  const map: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+  };
+  return text.replace(/[&<>"']/g, (m) => map[m]);
+}
+
 /**
  * 将纯文本合同模板转换为格式化的 HTML
  * @param text 原始合同文本
@@ -14,11 +26,14 @@ export function formatContractToHtml(text: string, contractData: any = {}, optio
   const { fitToA4 = false } = options;
   let content = text;
 
-  // 首先进行变量替换
+  // 首先进行变量替换（对值进行 HTML 转义）
   for (const [key, value] of Object.entries(contractData)) {
     const placeholder = `{${key}}`;
     if (value !== undefined && value !== null) {
-      content = content.replace(new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), String(value));
+      content = content.replace(
+        new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
+        escapeHtml(String(value))
+      );
     }
   }
 
@@ -43,28 +58,28 @@ export function formatContractToHtml(text: string, contractData: any = {}, optio
 
     // 标题 - "房屋租赁合同"
     if (line.trim() === '房屋租赁合同' || line.trim().includes('租赁合同')) {
-      const titleStyle = fitToA4 ? 
+      const titleStyle = fitToA4 ?
         'text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 20px; letter-spacing: 3px;'
         : 'text-align: center; font-size: 24px; font-weight: bold; margin-bottom: 30px; letter-spacing: 4px;';
-      html += `<h1 style="${titleStyle}">${line.trim()}</h1>`;
+      html += `<h1 style="${titleStyle}">${escapeHtml(line.trim())}</h1>`;
       continue;
     }
 
     // 合同编号
     if (line.startsWith('合同编号：') || line.includes('合同编号：')) {
-      const numberStyle = fitToA4 ? 
+      const numberStyle = fitToA4 ?
         'text-align: right; margin-bottom: 20px; font-size: 11px;'
         : 'text-align: right; margin-bottom: 30px; font-size: 13px;';
-      html += `<p style="${numberStyle}">${line}</p>`;
+      html += `<p style="${numberStyle}">${escapeHtml(line)}</p>`;
       continue;
     }
 
     // 第一条、第二条...
     if (/^第[一二三四五六七八九十百]+条/.test(line) || /^第\d+条/.test(line)) {
-      const sectionStyle = fitToA4 ? 
+      const sectionStyle = fitToA4 ?
         'font-size: 13px; font-weight: bold; margin-top: 15px; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 3px;'
         : 'font-size: 16px; font-weight: bold; margin-top: 25px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;';
-      html += `<h2 style="${sectionStyle}">${line}</h2>`;
+      html += `<h2 style="${sectionStyle}">${escapeHtml(line)}</h2>`;
       continue;
     }
 
@@ -74,10 +89,10 @@ export function formatContractToHtml(text: string, contractData: any = {}, optio
         html += '<div style="margin-left: 2em;">';
         inList = true;
       }
-      const listStyle = fitToA4 ? 
+      const listStyle = fitToA4 ?
         'margin-bottom: 5px; text-indent: -2em; padding-left: 2em; font-size: 12px;'
         : 'margin-bottom: 8px; text-indent: -2em; padding-left: 2em;';
-      html += `<p style="${listStyle}">${line}</p>`;
+      html += `<p style="${listStyle}">${escapeHtml(line)}</p>`;
       continue;
     }
 
@@ -113,11 +128,11 @@ export function formatContractToHtml(text: string, contractData: any = {}, optio
       html += '</div>';
       inList = false;
     }
-    
-    const paragraphStyle = fitToA4 ? 
+
+    const paragraphStyle = fitToA4 ?
       'margin-bottom: 8px; text-indent: 2em; text-align: justify; font-size: 12px;'
       : 'margin-bottom: 15px; text-indent: 2em; text-align: justify;';
-    html += `<p style="${paragraphStyle}">${line}</p>`;
+    html += `<p style="${paragraphStyle}">${escapeHtml(line)}</p>`;
   }
 
   // 关闭未完成的列表

@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { AppState, Property, Tenant, Equipment, RentRecord, MaintenanceRecord, Contract, UtilityBill, RentReceipt, ContractTemplate, SmartMeter, MeterReading, MeterReadingRule, Landlord, FeeSetting, BillGenerationRule } from '../types';
 import meterStatusManager from '../utils/meterStatusManager';
+
+// 生成唯一 ID（时间戳 + 随机数）
+const generateId = (): string => {
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+};
 import {
   initialProperties,
   initialTenants,
@@ -156,7 +161,7 @@ export const useAppStore = create<AppState & {
     addProperty: (property) => set((state) => ({
       properties: [...state.properties, {
         ...property,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -174,7 +179,7 @@ export const useAppStore = create<AppState & {
     addTenant: (tenant) => set((state) => ({
       tenants: [...state.tenants, {
         ...tenant,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -192,7 +197,7 @@ export const useAppStore = create<AppState & {
     addContract: (contract) => set((state) => ({
       contracts: [...state.contracts, {
         ...contract,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -210,7 +215,7 @@ export const useAppStore = create<AppState & {
     addRentRecord: (record) => set((state) => ({
       rentRecords: [...state.rentRecords, {
         ...record,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -228,7 +233,7 @@ export const useAppStore = create<AppState & {
     addUtilityBill: (bill) => set((state) => ({
       utilityBills: [...state.utilityBills, {
         ...bill,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -246,7 +251,7 @@ export const useAppStore = create<AppState & {
     addRentReceipt: (receipt) => set((state) => ({
       rentReceipts: [...state.rentReceipts, {
         ...receipt,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -264,7 +269,7 @@ export const useAppStore = create<AppState & {
     addEquipment: (equipment) => set((state) => ({
       equipment: [...state.equipment, {
         ...equipment,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -282,7 +287,7 @@ export const useAppStore = create<AppState & {
     addMaintenanceRecord: (record) => set((state) => ({
       maintenanceRecords: [...state.maintenanceRecords, {
         ...record,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -300,7 +305,7 @@ export const useAppStore = create<AppState & {
     addContractTemplate: (template) => set((state) => ({
       contractTemplates: [...state.contractTemplates, {
         ...template,
-        id: Date.now().toString(),
+        id: generateId(),
       }],
     })),
     updateContractTemplate: (id, template) => set((state) => ({
@@ -316,7 +321,7 @@ export const useAppStore = create<AppState & {
     addSmartMeter: (meter) => set((state) => ({
       smartMeters: [...state.smartMeters, {
         ...meter,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -334,7 +339,7 @@ export const useAppStore = create<AppState & {
     addMeterReading: (reading) => set((state) => ({
       meterReadings: [...state.meterReadings, {
         ...reading,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -352,7 +357,7 @@ export const useAppStore = create<AppState & {
     addMeterReadingRule: (rule) => set((state) => ({
       meterReadingRules: [...state.meterReadingRules, {
         ...rule,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -370,7 +375,7 @@ export const useAppStore = create<AppState & {
     addLandlord: (landlord) => set((state) => ({
       landlords: [...state.landlords, {
         ...landlord,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -405,7 +410,7 @@ export const useAppStore = create<AppState & {
     addFeeSetting: (setting) => set((state) => ({
       feeSettings: [...state.feeSettings, {
         ...setting,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -423,7 +428,7 @@ export const useAppStore = create<AppState & {
     addBillGenerationRule: (rule) => set((state) => ({
       billGenerationRules: [...state.billGenerationRules, {
         ...rule,
-        id: Date.now().toString(),
+        id: generateId(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }],
@@ -468,22 +473,28 @@ export const useAppStore = create<AppState & {
     
     // 生成租金账单
     generateRentReceipts: () => {
-      const { contracts, addRentReceipt, properties, tenants } = get();
+      const { contracts, rentReceipts, addRentReceipt, properties, tenants } = get();
       const now = new Date();
       const currentMonth = now.getMonth() + 1;
       const currentYear = now.getFullYear();
-      
+      const receiptMonth = `${currentYear}-${currentMonth.toString().padStart(2, '0')}`;
+
       contracts.forEach(contract => {
         if (contract.status === '有效') {
-          const receiptMonth = `${currentYear}-${currentMonth.toString().padStart(2, '0')}`;
+          // 检查是否已生成当月账单
+          const existingReceipt = rentReceipts.find(
+            r => r.contractId === contract.id && r.month === receiptMonth
+          );
+          if (existingReceipt) {
+            return; // 已生成，跳过
+          }
+
           const property = properties.find(p => p.id === contract.propertyId);
           const tenant = tenants.find(t => t.id === contract.tenantId);
-          
+
           // 计算总金额
           const totalAmount = contract.monthlyRent || 0;
-          
-          // 这里可以添加逻辑来检查是否已经生成了当月的账单
-          // 为了简化，我们这里直接生成
+
           addRentReceipt({
             propertyId: contract.propertyId,
             tenantId: contract.tenantId,

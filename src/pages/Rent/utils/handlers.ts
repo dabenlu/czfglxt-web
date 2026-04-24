@@ -134,6 +134,70 @@ export const initialFormData: FormData = {
   },
 };
 
+// 根据支付周期获取月份列表
+const getPeriodsList = (period: string, periodType: string): string[] => {
+  switch (periodType) {
+    case 'monthly':
+      return [period];
+    case 'quarterly': {
+      const [year, quarter] = period.split('-Q');
+      const start = (parseInt(quarter) - 1) * 3 + 1;
+      return Array.from({ length: 3 }, (_, i) =>
+        `${year}-${String(start + i).padStart(2, '0')}`
+      );
+    }
+    case 'halfYearly': {
+      const [year, half] = period.split('-H');
+      const start = half === '1' ? 1 : 7;
+      return Array.from({ length: 6 }, (_, i) =>
+        `${year}-${String(start + i).padStart(2, '0')}`
+      );
+    }
+    case 'yearly': {
+      const year = period;
+      return Array.from({ length: 12 }, (_, i) =>
+        `${year}-${String(i + 1).padStart(2, '0')}`
+      );
+    }
+    default:
+      return [period];
+  }
+};
+
+// 根据支付周期累加水电费
+const accumulateUtilityBills = (
+  propertyId: string,
+  period: string,
+  periodType: string,
+  utilityBills: any[]
+): { waterUsage: number; waterAmount: number; electricityUsage: number; electricityAmount: number } => {
+  if (!propertyId || !period) {
+    return { waterUsage: 0, waterAmount: 0, electricityUsage: 0, electricityAmount: 0 };
+  }
+
+  const periods = getPeriodsList(period, periodType);
+
+  let totalWaterUsage = 0, totalWaterAmount = 0;
+  let totalElectricityUsage = 0, totalElectricityAmount = 0;
+
+  for (const p of periods) {
+    const bill = utilityBills.find(b => b.propertyId === propertyId && b.period === p);
+    if (bill) {
+      totalWaterUsage += bill.waterUsage;
+      totalWaterAmount += bill.waterAmount;
+      totalElectricityUsage += bill.electricityUsage;
+      totalElectricityAmount += bill.electricityAmount;
+    }
+  }
+
+  return {
+    waterUsage: totalWaterUsage,
+    waterAmount: totalWaterAmount,
+    electricityUsage: totalElectricityUsage,
+    electricityAmount: totalElectricityAmount,
+  };
+};
+
 // 处理租金记录表单变更
 export const handleRentChange = (formData: FormData, setFormData: React.Dispatch<React.SetStateAction<FormData>>, name: string, value: string | number) => {
   setFormData(prev => ({
@@ -296,90 +360,11 @@ export const handleReceiptChange = (
       
       // 如果已选择周期，自动填充水电费
       if (newReceipt.period) {
-        // 对于非月付周期，需要累加多个月的水电费
-        if (newReceipt.periodType === 'monthly') {
-          const utilityBill = utilityBills.find(b => b.propertyId === value && b.period === newReceipt.period);
-          if (utilityBill) {
-            newReceipt.waterUsage = utilityBill.waterUsage;
-            newReceipt.waterAmount = utilityBill.waterAmount;
-            newReceipt.electricityUsage = utilityBill.electricityUsage;
-            newReceipt.electricityAmount = utilityBill.electricityAmount;
-          }
-        } else if (newReceipt.periodType === 'quarterly') {
-          // 季度付：累加该季度三个月的水电费
-          const [year, quarter] = newReceipt.period.split('-Q');
-          const quarterStartMonth = (parseInt(quarter) - 1) * 3 + 1;
-          let totalWaterUsage = 0;
-          let totalWaterAmount = 0;
-          let totalElectricityUsage = 0;
-          let totalElectricityAmount = 0;
-          
-          for (let i = 0; i < 3; i++) {
-            const month = String(quarterStartMonth + i).padStart(2, '0');
-            const period = `${year}-${month}`;
-            const utilityBill = utilityBills.find(b => b.propertyId === value && b.period === period);
-            if (utilityBill) {
-              totalWaterUsage += utilityBill.waterUsage;
-              totalWaterAmount += utilityBill.waterAmount;
-              totalElectricityUsage += utilityBill.electricityUsage;
-              totalElectricityAmount += utilityBill.electricityAmount;
-            }
-          }
-          
-          newReceipt.waterUsage = totalWaterUsage;
-          newReceipt.waterAmount = totalWaterAmount;
-          newReceipt.electricityUsage = totalElectricityUsage;
-          newReceipt.electricityAmount = totalElectricityAmount;
-        } else if (newReceipt.periodType === 'halfYearly') {
-          // 半年付：累加该半年六个月的水电费
-          const [year, half] = newReceipt.period.split('-H');
-          const halfStartMonth = half === '1' ? 1 : 7;
-          let totalWaterUsage = 0;
-          let totalWaterAmount = 0;
-          let totalElectricityUsage = 0;
-          let totalElectricityAmount = 0;
-          
-          for (let i = 0; i < 6; i++) {
-            const month = String(halfStartMonth + i).padStart(2, '0');
-            const period = `${year}-${month}`;
-            const utilityBill = utilityBills.find(b => b.propertyId === value && b.period === period);
-            if (utilityBill) {
-              totalWaterUsage += utilityBill.waterUsage;
-              totalWaterAmount += utilityBill.waterAmount;
-              totalElectricityUsage += utilityBill.electricityUsage;
-              totalElectricityAmount += utilityBill.electricityAmount;
-            }
-          }
-          
-          newReceipt.waterUsage = totalWaterUsage;
-          newReceipt.waterAmount = totalWaterAmount;
-          newReceipt.electricityUsage = totalElectricityUsage;
-          newReceipt.electricityAmount = totalElectricityAmount;
-        } else if (newReceipt.periodType === 'yearly') {
-          // 年付：累加该年十二个月的水电费
-          const year = newReceipt.period;
-          let totalWaterUsage = 0;
-          let totalWaterAmount = 0;
-          let totalElectricityUsage = 0;
-          let totalElectricityAmount = 0;
-          
-          for (let i = 1; i <= 12; i++) {
-            const month = String(i).padStart(2, '0');
-            const period = `${year}-${month}`;
-            const utilityBill = utilityBills.find(b => b.propertyId === value && b.period === period);
-            if (utilityBill) {
-              totalWaterUsage += utilityBill.waterUsage;
-              totalWaterAmount += utilityBill.waterAmount;
-              totalElectricityUsage += utilityBill.electricityUsage;
-              totalElectricityAmount += utilityBill.electricityAmount;
-            }
-          }
-          
-          newReceipt.waterUsage = totalWaterUsage;
-          newReceipt.waterAmount = totalWaterAmount;
-          newReceipt.electricityUsage = totalElectricityUsage;
-          newReceipt.electricityAmount = totalElectricityAmount;
-        }
+        const utilityResult = accumulateUtilityBills(value as string, newReceipt.period, newReceipt.periodType, utilityBills);
+        newReceipt.waterUsage = utilityResult.waterUsage;
+        newReceipt.waterAmount = utilityResult.waterAmount;
+        newReceipt.electricityUsage = utilityResult.electricityUsage;
+        newReceipt.electricityAmount = utilityResult.electricityAmount;
       }
 
       // 重新计算总金额
@@ -388,91 +373,12 @@ export const handleReceiptChange = (
     
     // 选择周期时自动填充水电费
     if (name === 'period' && value && newReceipt.propertyId) {
-      // 对于非月付周期，需要累加多个月的水电费
-      if (newReceipt.periodType === 'monthly') {
-        const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === value);
-        if (utilityBill) {
-          newReceipt.waterUsage = utilityBill.waterUsage;
-          newReceipt.waterAmount = utilityBill.waterAmount;
-          newReceipt.electricityUsage = utilityBill.electricityUsage;
-          newReceipt.electricityAmount = utilityBill.electricityAmount;
-        }
-      } else if (newReceipt.periodType === 'quarterly' && typeof value === 'string') {
-        // 季度付：累加该季度三个月的水电费
-        const [year, quarter] = value.split('-Q');
-        const quarterStartMonth = (parseInt(quarter) - 1) * 3 + 1;
-        let totalWaterUsage = 0;
-        let totalWaterAmount = 0;
-        let totalElectricityUsage = 0;
-        let totalElectricityAmount = 0;
-        
-        for (let i = 0; i < 3; i++) {
-          const month = String(quarterStartMonth + i).padStart(2, '0');
-          const period = `${year}-${month}`;
-          const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === period);
-          if (utilityBill) {
-            totalWaterUsage += utilityBill.waterUsage;
-            totalWaterAmount += utilityBill.waterAmount;
-            totalElectricityUsage += utilityBill.electricityUsage;
-            totalElectricityAmount += utilityBill.electricityAmount;
-          }
-        }
-        
-        newReceipt.waterUsage = totalWaterUsage;
-        newReceipt.waterAmount = totalWaterAmount;
-        newReceipt.electricityUsage = totalElectricityUsage;
-        newReceipt.electricityAmount = totalElectricityAmount;
-      } else if (newReceipt.periodType === 'halfYearly' && typeof value === 'string') {
-        // 半年付：累加该半年六个月的水电费
-        const [year, half] = value.split('-H');
-        const halfStartMonth = half === '1' ? 1 : 7;
-        let totalWaterUsage = 0;
-        let totalWaterAmount = 0;
-        let totalElectricityUsage = 0;
-        let totalElectricityAmount = 0;
-        
-        for (let i = 0; i < 6; i++) {
-          const month = String(halfStartMonth + i).padStart(2, '0');
-          const period = `${year}-${month}`;
-          const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === period);
-          if (utilityBill) {
-            totalWaterUsage += utilityBill.waterUsage;
-            totalWaterAmount += utilityBill.waterAmount;
-            totalElectricityUsage += utilityBill.electricityUsage;
-            totalElectricityAmount += utilityBill.electricityAmount;
-          }
-        }
-        
-        newReceipt.waterUsage = totalWaterUsage;
-        newReceipt.waterAmount = totalWaterAmount;
-        newReceipt.electricityUsage = totalElectricityUsage;
-        newReceipt.electricityAmount = totalElectricityAmount;
-      } else if (newReceipt.periodType === 'yearly' && typeof value === 'string') {
-        // 年付：累加该年十二个月的水电费
-        const year = value;
-        let totalWaterUsage = 0;
-        let totalWaterAmount = 0;
-        let totalElectricityUsage = 0;
-        let totalElectricityAmount = 0;
-        
-        for (let i = 1; i <= 12; i++) {
-          const month = String(i).padStart(2, '0');
-          const period = `${year}-${month}`;
-          const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === period);
-          if (utilityBill) {
-            totalWaterUsage += utilityBill.waterUsage;
-            totalWaterAmount += utilityBill.waterAmount;
-            totalElectricityUsage += utilityBill.electricityUsage;
-            totalElectricityAmount += utilityBill.electricityAmount;
-          }
-        }
-        
-        newReceipt.waterUsage = totalWaterUsage;
-        newReceipt.waterAmount = totalWaterAmount;
-        newReceipt.electricityUsage = totalElectricityUsage;
-        newReceipt.electricityAmount = totalElectricityAmount;
-      }
-      
+      const utilityResult = accumulateUtilityBills(newReceipt.propertyId, value as string, newReceipt.periodType, utilityBills);
+      newReceipt.waterUsage = utilityResult.waterUsage;
+      newReceipt.waterAmount = utilityResult.waterAmount;
+      newReceipt.electricityUsage = utilityResult.electricityUsage;
+      newReceipt.electricityAmount = utilityResult.electricityAmount;
+
       // 重新计算总金额
       newReceipt.totalAmount = newReceipt.rentAmount + newReceipt.waterAmount + newReceipt.electricityAmount + newReceipt.internetAmount + newReceipt.sanitationAmount + newReceipt.propertyFeeAmount;
     }
@@ -497,99 +403,14 @@ export const handleReceiptChange = (
             break;
         }
       }
-      
+
       // 如果已经选择了周期，重新计算水电费
       if (newReceipt.period) {
-        // 对于非月付周期，需要累加多个月的水电费
-        if (value === 'monthly') {
-          const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === newReceipt.period);
-          if (utilityBill) {
-            newReceipt.waterUsage = utilityBill.waterUsage;
-            newReceipt.waterAmount = utilityBill.waterAmount;
-            newReceipt.electricityUsage = utilityBill.electricityUsage;
-            newReceipt.electricityAmount = utilityBill.electricityAmount;
-          }
-        } else if (value === 'quarterly') {
-          // 季度付：累加该季度三个月的水电费
-          const [year, quarter] = newReceipt.period.split('-Q');
-          if (year && quarter) {
-            const quarterStartMonth = (parseInt(quarter) - 1) * 3 + 1;
-            let totalWaterUsage = 0;
-            let totalWaterAmount = 0;
-            let totalElectricityUsage = 0;
-            let totalElectricityAmount = 0;
-            
-            for (let i = 0; i < 3; i++) {
-              const month = String(quarterStartMonth + i).padStart(2, '0');
-              const period = `${year}-${month}`;
-              const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === period);
-              if (utilityBill) {
-                totalWaterUsage += utilityBill.waterUsage;
-                totalWaterAmount += utilityBill.waterAmount;
-                totalElectricityUsage += utilityBill.electricityUsage;
-                totalElectricityAmount += utilityBill.electricityAmount;
-              }
-            }
-            
-            newReceipt.waterUsage = totalWaterUsage;
-            newReceipt.waterAmount = totalWaterAmount;
-            newReceipt.electricityUsage = totalElectricityUsage;
-            newReceipt.electricityAmount = totalElectricityAmount;
-          }
-        } else if (value === 'halfYearly') {
-          // 半年付：累加该半年六个月的水电费
-          const [year, half] = newReceipt.period.split('-H');
-          if (year && half) {
-            const halfStartMonth = half === '1' ? 1 : 7;
-            let totalWaterUsage = 0;
-            let totalWaterAmount = 0;
-            let totalElectricityUsage = 0;
-            let totalElectricityAmount = 0;
-            
-            for (let i = 0; i < 6; i++) {
-              const month = String(halfStartMonth + i).padStart(2, '0');
-              const period = `${year}-${month}`;
-              const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === period);
-              if (utilityBill) {
-                totalWaterUsage += utilityBill.waterUsage;
-                totalWaterAmount += utilityBill.waterAmount;
-                totalElectricityUsage += utilityBill.electricityUsage;
-                totalElectricityAmount += utilityBill.electricityAmount;
-              }
-            }
-            
-            newReceipt.waterUsage = totalWaterUsage;
-            newReceipt.waterAmount = totalWaterAmount;
-            newReceipt.electricityUsage = totalElectricityUsage;
-            newReceipt.electricityAmount = totalElectricityAmount;
-          }
-        } else if (value === 'yearly') {
-          // 年付：累加该年十二个月的水电费
-          const year = newReceipt.period;
-          if (year) {
-            let totalWaterUsage = 0;
-            let totalWaterAmount = 0;
-            let totalElectricityUsage = 0;
-            let totalElectricityAmount = 0;
-            
-            for (let i = 1; i <= 12; i++) {
-              const month = String(i).padStart(2, '0');
-              const period = `${year}-${month}`;
-              const utilityBill = utilityBills.find(b => b.propertyId === newReceipt.propertyId && b.period === period);
-              if (utilityBill) {
-                totalWaterUsage += utilityBill.waterUsage;
-                totalWaterAmount += utilityBill.waterAmount;
-                totalElectricityUsage += utilityBill.electricityUsage;
-                totalElectricityAmount += utilityBill.electricityAmount;
-              }
-            }
-            
-            newReceipt.waterUsage = totalWaterUsage;
-            newReceipt.waterAmount = totalWaterAmount;
-            newReceipt.electricityUsage = totalElectricityUsage;
-            newReceipt.electricityAmount = totalElectricityAmount;
-          }
-        }
+        const utilityResult = accumulateUtilityBills(newReceipt.propertyId, newReceipt.period, value as string, utilityBills);
+        newReceipt.waterUsage = utilityResult.waterUsage;
+        newReceipt.waterAmount = utilityResult.waterAmount;
+        newReceipt.electricityUsage = utilityResult.electricityUsage;
+        newReceipt.electricityAmount = utilityResult.electricityAmount;
       }
     }
     

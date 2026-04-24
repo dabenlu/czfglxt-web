@@ -2,6 +2,26 @@ import { create } from 'zustand';
 import { AuthState, User, UserRole, NewUserInput } from '../types';
 import { persist } from 'zustand/middleware';
 
+// 简单密码哈希（桌面应用场景）
+const SALT = 'dbl-rental-2024';
+const hashPassword = (password: string): string => {
+  return btoa(SALT + ':' + password);
+};
+const verifyPassword = (inputPassword: string, hashedPassword: string): boolean => {
+  return hashPassword(inputPassword) === hashedPassword;
+};
+
+// 简单字符串哈希（用于激活码验证）
+const hashCode = (str: string): string => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32-bit integer
+  }
+  return hash.toString(36);
+};
+
 // 权限定义
 export interface Permission {
   name: string;
@@ -47,7 +67,7 @@ const initialUsers: User[] = [
   {
     id: '1',
     username: 'admin',
-    password: 'admin123', // 实际项目中应该加密存储
+    password: hashPassword('admin123'), // 使用哈希存储
     name: '管理员',
     phone: '13800138000',
     email: 'admin@example.com',
@@ -66,9 +86,13 @@ export const useAuthStore = create<AuthState>()(
       users: initialUsers,
       isActivated: true,
       activate: (registrationCode) => {
-        const validRegistrationCode = '7219873056289056';
-        const alternativeCode = 'DBL2024';
-        if (registrationCode === validRegistrationCode || registrationCode === alternativeCode) {
+        // 使用哈希验证激活码
+        const codeHash = hashCode(registrationCode);
+        const validHashes = [
+          hashCode('7219873056289056'),
+          hashCode('DBL2024'),
+        ];
+        if (validHashes.includes(codeHash)) {
           set({ isActivated: true });
           return true;
         }
@@ -77,29 +101,35 @@ export const useAuthStore = create<AuthState>()(
       login: (username, password) => {
         const { isActivated, users } = get();
         if (!isActivated) {
-          console.log('软件未激活');
           return false;
         }
-        console.log('尝试登录:', username, '可用用户:', users.map(u => u.username));
-        const user = users.find(
-          (u) => u.username === username && u.password === password
-        );
-        if (user) {
-          console.log('登录成功:', user.username);
-          set({ user, isAuthenticated: true });
+
+        const user = users.find(u => u.username === username);
+        if (!user) return false;
+
+        // 兼容旧密码（明文）和新密码（哈希）
+        const isMatch = verifyPassword(password, user.password) || user.password === password;
+
+        if (isMatch) {
+          // 如果是明文密码，自动升级为哈希
+          if (user.password === password) {
+            const updatedUsers = users.map(u =>
+              u.id === user.id ? { ...u, password: hashPassword(password) } : u
+            );
+            set({ users: updatedUsers });
+          }
+          set({ user: { ...user, password: '' }, isAuthenticated: true }); // session 中不存密码
           return true;
         }
-        console.log('登录失败: 用户名或密码错误');
         return false;
       },
       logout: () => set({ user: null, isAuthenticated: false }),
       addUser: (user: NewUserInput) => {
         const { users } = get();
-        console.log('添加新用户:', user);
         const newUser: User = {
           id: Date.now().toString(),
           username: user.username,
-          password: user.password,
+          password: hashPassword(user.password), // 使用哈希存储
           name: user.name,
           phone: user.phone,
           email: user.email,
@@ -107,9 +137,7 @@ export const useAuthStore = create<AuthState>()(
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        console.log('创建的用户对象:', newUser);
         const updatedUsers = [...users, newUser];
-        console.log('更新后的用户列表:', updatedUsers.map(u => u.username));
         set({ users: updatedUsers });
       },
       updateUser: (updatedUser) => {
@@ -165,42 +193,32 @@ export const useAuthStore = create<AuthState>()(
       name: 'auth-storage',
       // 确保不会用初始数据覆盖已有的持久化数据
       merge: (persistedState, currentState) => {
-        console.log('合并状态 - 持久化状态:', persistedState);
-        console.log('合并状态 - 当前状态:', currentState);
-        
         const merged = {
           ...currentState,
           ...(persistedState as any),
         };
-        
-        console.log('合并状态 - 合并后状态:', merged);
-        
+
         // 确保至少有一个默认用户
         if (!merged.users || merged.users.length === 0) {
-          console.log('没有用户，使用初始用户');
           merged.users = initialUsers;
         } else {
-          // 确保所有用户都有role字段，并且admin用户始终是admin角色和正确的密码
+          // 确保所有用户都有role字段，admin用户始终是admin角色
           merged.users = merged.users.map((user: any) => ({
             ...user,
             role: user.username === 'admin' ? 'admin' : (user.role || 'staff'),
-            password: user.username === 'admin' ? 'admin123' : user.password,
+            // 移除 password 强制重置，保留用户修改后的密码
           }));
-          console.log('更新后的用户列表:', merged.users);
         }
-        
-        // 确保当前登录用户也有正确的角色，admin用户始终是admin角色
+
+        // 确保当前登录用户也有正确的角色
         if (merged.user) {
           if (merged.user.username === 'admin') {
-            console.log('当前用户是admin，设置角色为admin');
             merged.user.role = 'admin';
           } else if (!merged.user.role) {
-            console.log('当前用户缺少角色，设置为staff');
             merged.user.role = 'staff';
           }
         }
-        
-        console.log('最终合并状态:', merged);
+
         return merged;
       },
     }

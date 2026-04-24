@@ -104,6 +104,12 @@ class MeterStatusManager {
       clearInterval(interval);
     });
     this.statusChecks.clear();
+    this.statusInfo.clear();
+  }
+
+  // 获取活跃的定时器数量
+  getActiveCheckCount(): number {
+    return this.statusChecks.size;
   }
 
   // 启动所有表具的状态检测（暂时禁用）

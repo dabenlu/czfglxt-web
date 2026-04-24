@@ -3,6 +3,43 @@ import { useAuthStore } from '../store/authStore';
 import { useAppStore } from '../store/appStore';
 import { Download, Upload, RefreshCw, FileJson, AlertCircle } from 'lucide-react';
 
+// 数据校验函数
+const validateImportData = (data: any): { valid: boolean; errors: string[] } => {
+  const errors: string[] = [];
+
+  // 校验 users
+  if (data.users && !Array.isArray(data.users)) {
+    errors.push('用户数据格式错误');
+  } else if (data.users) {
+    data.users.forEach((user: any, i: number) => {
+      if (!user.id || !user.username) {
+        errors.push(`用户数据[${i}]缺少必要字段`);
+      }
+    });
+  }
+
+  // 校验 properties
+  if (data.properties && !Array.isArray(data.properties)) {
+    errors.push('房源数据格式错误');
+  }
+
+  // 校验 contracts
+  if (data.contracts && !Array.isArray(data.contracts)) {
+    errors.push('合同数据格式错误');
+  }
+
+  // 通用校验：所有数组字段必须是数组
+  const arrayFields = ['tenants', 'rentRecords', 'equipment', 'maintenanceRecords',
+                       'utilityBills', 'rentReceipts', 'contractTemplates', 'smartMeters'];
+  arrayFields.forEach(field => {
+    if (data[field] && !Array.isArray(data[field])) {
+      errors.push(`${field} 数据格式错误`);
+    }
+  });
+
+  return { valid: errors.length === 0, errors };
+};
+
 const BackupRestore: React.FC = () => {
   const { users, setUsers: setAuthUsers, isAdmin } = useAuthStore();
   const { 
@@ -98,6 +135,21 @@ const BackupRestore: React.FC = () => {
 
         if (backupData.version && backupData.data) {
           const { data } = backupData;
+
+          // 数据校验
+          const validation = validateImportData(data);
+          if (!validation.valid) {
+            setMessage({ type: 'error', text: `数据校验失败：${validation.errors.join('; ')}` });
+            setTimeout(() => setMessage(null), 5000);
+            setIsImporting(false);
+            return;
+          }
+
+          // 导入前确认
+          if (!window.confirm('导入将覆盖当前所有数据，确定要继续吗？建议先导出当前数据作为备份。')) {
+            setIsImporting(false);
+            return;
+          }
 
           if (data.users) setAuthUsers(data.users);
           if (data.properties) setProperties(data.properties);

@@ -36,8 +36,8 @@ export const calculateUtilitiesForMonth = (propertyId: string, month: string): {
   
   // 计算每个表的用量
   meters.forEach((readings) => {
-    // 按日期排序
-    const sortedReadings = readings.sort(
+    // 按日期排序（创建副本避免修改原数组）
+    const sortedReadings = [...readings].sort(
       (a, b) => new Date(a.readingDate).getTime() - new Date(b.readingDate).getTime()
     );
     
@@ -108,15 +108,11 @@ export const generateUtilityBill = (propertyId: string, tenantId: string, contra
   
   // 添加到状态
   addUtilityBill(bill);
-  
-  // 构建完整的账单对象
-  const newBill: UtilityBill = {
-    ...bill,
-    id: Date.now().toString(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  
+
+  // 从 store 中获取实际生成的记录（包含正确的 ID）
+  const updatedBills = useAppStore.getState().utilityBills;
+  const newBill = updatedBills[updatedBills.length - 1];
+
   return newBill;
 };
 
@@ -172,15 +168,11 @@ export const generateRentReceipt = (propertyId: string, tenantId: string, contra
   
   // 添加到状态
   addRentReceipt(receipt);
-  
-  // 构建完整的缴费单对象
-  const newReceipt: RentReceipt = {
-    ...receipt,
-    id: Date.now().toString(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-  
+
+  // 从 store 中获取实际生成的记录（包含正确的 ID）
+  const updatedReceipts = useAppStore.getState().rentReceipts;
+  const newReceipt = updatedReceipts[updatedReceipts.length - 1];
+
   return newReceipt;
 };
 

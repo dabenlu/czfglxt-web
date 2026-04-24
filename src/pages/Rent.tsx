@@ -38,11 +38,11 @@ const Rent: React.FC = () => {
   // 初始化筛选数据
   useEffect(() => {
     if (activeTab === 'utility') {
-      // 初始化水电账单数据
-      setFilteredUtilityBills(utilityBills.sort((a, b) => b.startDate ? b.startDate.localeCompare(a.startDate || '') : -1));
+      // 初始化水电账单数据（创建副本避免修改原数组）
+      setFilteredUtilityBills([...utilityBills].sort((a, b) => b.startDate ? b.startDate.localeCompare(a.startDate || '') : -1));
     } else if (activeTab === 'receipt') {
-      // 初始化房租账单数据
-      setFilteredReceipts(rentReceipts.sort((a, b) => b.issueDate ? b.issueDate.localeCompare(a.issueDate || '') : -1));
+      // 初始化房租账单数据（创建副本避免修改原数组）
+      setFilteredReceipts([...rentReceipts].sort((a, b) => b.issueDate ? b.issueDate.localeCompare(a.issueDate || '') : -1));
     }
   }, [activeTab, utilityBills, rentReceipts]);
   const [isModalOpen, setIsModalOpen] = useState(false);
