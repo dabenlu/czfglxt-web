@@ -83,12 +83,23 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
 
   const getModalTitle = () => {
     const prefix = editingItem ? '编辑' : '添加';
+    if (modalType === 'smart-meter') {
+      // 根据当前activeSmartMeterTab或表单数据判断表类型
+      const isElectricity = activeSmartMeterTab === 'electricity' || 
+        formData.smartMeter.meterType === 'electricity';
+      return `${prefix}${isElectricity ? '电表' : '水表'}`;
+    }
     const suffix = modalType === 'equipment' ? '设备' 
       : modalType === 'maintenance' ? '维护记录' 
-      : modalType === 'smart-meter' ? '水电表' 
       : modalType === 'meter-reading' ? '抄表记录' 
       : '抄表规则';
     return `${prefix}${suffix}`;
+  };
+
+  const getMeterNumberLabel = () => {
+    const isElectricity = activeSmartMeterTab === 'electricity' || 
+      formData.smartMeter.meterType === 'electricity';
+    return isElectricity ? '电表编号' : '水表编号';
   };
 
   return (
@@ -106,13 +117,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
           {modalType === 'equipment' && (
             <>
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="equipment.name" className="block text-sm font-medium text-gray-700 mb-1">
                   设备名称
                 </label>
                 <input
                   type="text"
-                  id="name"
-                  name="name"
+                  id="equipment.name"
+                  name="equipment.name"
                   value={formData.equipment.name}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -120,13 +131,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="type" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="equipment.type" className="block text-sm font-medium text-gray-700 mb-1">
                   类型
                 </label>
                 <input
                   type="text"
-                  id="type"
-                  name="type"
+                  id="equipment.type"
+                  name="equipment.type"
                   value={formData.equipment.type}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -134,12 +145,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="equipment.propertyId" className="block text-sm font-medium text-gray-700 mb-1">
                   房源
                 </label>
                 <select
-                  id="propertyId"
-                  name="propertyId"
+                  id="equipment.propertyId"
+                  name="equipment.propertyId"
                   value={formData.equipment.propertyId}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -154,12 +165,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="equipment.status" className="block text-sm font-medium text-gray-700 mb-1">
                   状态
                 </label>
                 <select
-                  id="status"
-                  name="status"
+                  id="equipment.status"
+                  name="equipment.status"
                   value={formData.equipment.status}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -172,13 +183,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="purchaseDate" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="equipment.purchaseDate" className="block text-sm font-medium text-gray-700 mb-1">
                     购买日期
                   </label>
                   <input
                     type="date"
-                    id="purchaseDate"
-                    name="purchaseDate"
+                    id="equipment.purchaseDate"
+                    name="equipment.purchaseDate"
                     value={formData.equipment.purchaseDate}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -186,13 +197,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="warrantyEndDate" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="equipment.warrantyEndDate" className="block text-sm font-medium text-gray-700 mb-1">
                     保修期结束日期
                   </label>
                   <input
                     type="date"
-                    id="warrantyEndDate"
-                    name="warrantyEndDate"
+                    id="equipment.warrantyEndDate"
+                    name="equipment.warrantyEndDate"
                     value={formData.equipment.warrantyEndDate}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -206,12 +217,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
           {modalType === 'maintenance' && (
             <>
               <div>
-                <label htmlFor="equipmentId" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="maintenance.equipmentId" className="block text-sm font-medium text-gray-700 mb-1">
                   设备
                 </label>
                 <select
-                  id="equipmentId"
-                  name="equipmentId"
+                  id="maintenance.equipmentId"
+                  name="maintenance.equipmentId"
                   value={formData.maintenance.equipmentId}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -226,12 +237,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="maintenance.propertyId" className="block text-sm font-medium text-gray-700 mb-1">
                   房源
                 </label>
                 <select
-                  id="propertyId"
-                  name="propertyId"
+                  id="maintenance.propertyId"
+                  name="maintenance.propertyId"
                   value={formData.maintenance.propertyId}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -246,12 +257,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="maintenance.description" className="block text-sm font-medium text-gray-700 mb-1">
                   描述
                 </label>
                 <textarea
-                  id="description"
-                  name="description"
+                  id="maintenance.description"
+                  name="maintenance.description"
                   value={formData.maintenance.description}
                   onChange={onChange}
                   rows={4}
@@ -261,13 +272,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="date" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="maintenance.date" className="block text-sm font-medium text-gray-700 mb-1">
                     日期
                   </label>
                   <input
                     type="date"
-                    id="date"
-                    name="date"
+                    id="maintenance.date"
+                    name="maintenance.date"
                     value={formData.maintenance.date}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -275,13 +286,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="cost" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="maintenance.cost" className="block text-sm font-medium text-gray-700 mb-1">
                     费用 (¥)
                   </label>
                   <input
                     type="number"
-                    id="cost"
-                    name="cost"
+                    id="maintenance.cost"
+                    name="maintenance.cost"
                     value={formData.maintenance.cost}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -290,12 +301,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 </div>
               </div>
               <div>
-                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="maintenance.status" className="block text-sm font-medium text-gray-700 mb-1">
                   状态
                 </label>
                 <select
-                  id="status"
-                  name="status"
+                  id="maintenance.status"
+                  name="maintenance.status"
                   value={formData.maintenance.status}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -313,13 +324,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="meterNumber" className="block text-sm font-medium text-gray-700 mb-1">
-                    表编号
+                  <label htmlFor="smartMeter.meterNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                    {getMeterNumberLabel()}
                   </label>
                   <input
                     type="text"
-                    id="meterNumber"
-                    name="meterNumber"
+                    id="smartMeter.meterNumber"
+                    name="smartMeter.meterNumber"
                     value={formData.smartMeter.meterNumber}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -327,15 +338,15 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="meterType" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="smartMeter.meterType" className="block text-sm font-medium text-gray-700 mb-1">
                     类型
                   </label>
                   {activeSmartMeterTab === 'electricity' || activeSmartMeterTab === 'water' || editingItem ? (
                     <>
                       <input
                         type="hidden"
-                        id="meterType"
-                        name="meterType"
+                        id="smartMeter.meterType"
+                        name="smartMeter.meterType"
                         value={formData.smartMeter.meterType}
                       />
                       <input
@@ -347,8 +358,8 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                     </>
                   ) : (
                     <select
-                      id="meterType"
-                      name="meterType"
+                      id="smartMeter.meterType"
+                      name="smartMeter.meterType"
                       value={formData.smartMeter.meterType}
                       onChange={onChange}
                       className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -361,12 +372,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 </div>
               </div>
               <div>
-                <label htmlFor="propertyId" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="smartMeter.propertyId" className="block text-sm font-medium text-gray-700 mb-1">
                   绑定房号
                 </label>
                 <select
-                  id="propertyId"
-                  name="propertyId"
+                  id="smartMeter.propertyId"
+                  name="smartMeter.propertyId"
                   value={formData.smartMeter.propertyId}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -381,12 +392,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="protocol" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="smartMeter.protocol" className="block text-sm font-medium text-gray-700 mb-1">
                   通信协议
                 </label>
                 <select
-                  id="protocol"
-                  name="protocol"
+                  id="smartMeter.protocol"
+                  name="smartMeter.protocol"
                   value={formData.smartMeter.protocol}
                   onChange={onChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -401,13 +412,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label htmlFor="port" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="smartMeter.port" className="block text-sm font-medium text-gray-700 mb-1">
                     端口/地址
                   </label>
                   <input
                     type="text"
-                    id="port"
-                    name="port"
+                    id="smartMeter.port"
+                    name="smartMeter.port"
                     value={formData.smartMeter.port}
                     onChange={onChange}
                     placeholder={formData.smartMeter.protocol === 'modbus-rtu' ? '例如：/dev/ttyUSB0 或 COM1' : '例如：502'}
@@ -415,13 +426,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="ipAddress" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="smartMeter.ipAddress" className="block text-sm font-medium text-gray-700 mb-1">
                     IP地址
                   </label>
                   <input
                     type="text"
-                    id="ipAddress"
-                    name="ipAddress"
+                    id="smartMeter.ipAddress"
+                    name="smartMeter.ipAddress"
                     value={formData.smartMeter.ipAddress}
                     onChange={onChange}
                     placeholder="例如：192.168.1.100"
@@ -429,13 +440,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="deviceAddress" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="smartMeter.deviceAddress" className="block text-sm font-medium text-gray-700 mb-1">
                     设备地址
                   </label>
                   <input
                     type="text"
-                    id="deviceAddress"
-                    name="deviceAddress"
+                    id="smartMeter.deviceAddress"
+                    name="smartMeter.deviceAddress"
                     value={formData.smartMeter.deviceAddress}
                     onChange={onChange}
                     placeholder="例如：1"
@@ -445,12 +456,12 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="baudRate" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="smartMeter.baudRate" className="block text-sm font-medium text-gray-700 mb-1">
                     波特率
                   </label>
                   <select
-                    id="baudRate"
-                    name="baudRate"
+                    id="smartMeter.baudRate"
+                    name="smartMeter.baudRate"
                     value={formData.smartMeter.baudRate}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -465,13 +476,13 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="slaveId" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="smartMeter.slaveId" className="block text-sm font-medium text-gray-700 mb-1">
                     从站地址
                   </label>
                   <input
                     type="number"
-                    id="slaveId"
-                    name="slaveId"
+                    id="smartMeter.slaveId"
+                    name="smartMeter.slaveId"
                     min="1"
                     max="247"
                     value={formData.smartMeter.slaveId}

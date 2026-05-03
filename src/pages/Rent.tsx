@@ -197,6 +197,7 @@ const Rent: React.FC = () => {
           onFormChange={handleChangeWrapper}
           properties={properties}
           tenants={tenants}
+          contracts={contracts}
         />
       )}
 

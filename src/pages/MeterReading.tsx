@@ -13,6 +13,7 @@ const MeterReading: React.FC = () => {
   const [modalType, setModalType] = useState<'smart-meter' | 'meter-reading' | 'meter-reading-rule'>('smart-meter');
   const [editingItem, setEditingItem] = useState<SmartMeter | MeterReadingType | MeterReadingRule | null>(null);
   const [activeSmartMeterTab, setActiveSmartMeterTab] = useState('manual');
+  const [currentMeterType, setCurrentMeterType] = useState<'water' | 'electricity'>('water');
   
   // 表单数据状态
   const [formData, setFormData] = useState({
@@ -90,11 +91,14 @@ const MeterReading: React.FC = () => {
           }
         }));
       } else {
+        // 如果是添加新表，根据当前标签页设置表类型
+        const meterType = activeSmartMeterTab === 'electricity' ? 'electricity' : activeSmartMeterTab === 'water' ? 'water' : currentMeterType;
         setFormData(prev => ({
           ...prev,
           smartMeter: {
             ...prev.smartMeter,
             meterNumber: '',
+            meterType: meterType,
             propertyId: '',
             port: '',
             ipAddress: '',
@@ -167,6 +171,14 @@ const MeterReading: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const handleBeforeOpenElectricityModal = () => {
+    setCurrentMeterType('electricity');
+  };
+
+  const handleBeforeOpenWaterModal = () => {
+    setCurrentMeterType('water');
+  };
+
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingItem(null);
@@ -215,11 +227,19 @@ const MeterReading: React.FC = () => {
         }
       }
       
+      // 根据字段类型转换值
+      let parsedValue: any = value;
+      if (type === 'number' || child === 'readingValue' || child === 'baudRate' || child === 'slaveId' || child === 'monthDay' || child === 'weekDay') {
+        parsedValue = value ? Number(value) : '';
+      } else if (child === 'useLastDay' || child === 'active') {
+        parsedValue = checked;
+      }
+      
       setFormData(prev => ({
         ...prev,
         [parent]: {
           ...prev[parent as keyof typeof prev],
-          [child]: type === 'checkbox' ? checked : value
+          [child]: parsedValue
         }
       }));
     } else {
@@ -271,6 +291,8 @@ const MeterReading: React.FC = () => {
         onOpenModal={handleOpenModal}
         onDelete={handleDelete}
         onAddMeterReading={handleAddMeterReading}
+        onBeforeOpenElectricityModal={handleBeforeOpenElectricityModal}
+        onBeforeOpenWaterModal={handleBeforeOpenWaterModal}
       />
 
       {/* 模态框组件 */}

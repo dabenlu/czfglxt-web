@@ -23,6 +23,16 @@ const UtilityBillModal: React.FC<UtilityBillModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  // 筛选当前选中房号的租户
+  const filteredTenants = formData.propertyId 
+    ? tenants.filter(tenant => tenant.propertyId === formData.propertyId)
+    : tenants;
+  
+  // 筛选当前选中房号的合同
+  const filteredContracts = formData.propertyId 
+    ? contracts.filter(contract => contract.propertyId === formData.propertyId && contract.status === '有效')
+    : contracts;
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6">
@@ -69,7 +79,7 @@ const UtilityBillModal: React.FC<UtilityBillModalProps> = ({
                 required
               >
                 <option value="">请选择</option>
-                {tenants.map((tenant) => (
+                {filteredTenants.map((tenant) => (
                   <option key={tenant.id} value={tenant.id}>
                     {tenant.name}
                   </option>
@@ -90,7 +100,7 @@ const UtilityBillModal: React.FC<UtilityBillModalProps> = ({
               required
             >
               <option value="">请选择</option>
-              {contracts.map((contract) => (
+              {filteredContracts.map((contract) => (
                 <option key={contract.id} value={contract.id}>
                   {contract.contractNumber}
                 </option>
