@@ -251,6 +251,7 @@ const RentReceipts: React.FC<RentReceiptsProps> = ({
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredReceipts.map((receipt, index) => {
                 const tenant = tenants.find(t => t.id === receipt.tenantId);
+                const property = properties.find(p => p.id === receipt.propertyId);
                 return (
                   <tr key={receipt.id}>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -260,7 +261,7 @@ const RentReceipts: React.FC<RentReceiptsProps> = ({
                       {getDisplayPeriod((receipt as any).startDate, (receipt as any).endDate, (receipt as any).periodType || 'monthly', (receipt as any).period || receipt.month)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {receipt.propertyNumber}
+                      {property?.name || receipt.propertyNumber || '未分配'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {tenant?.name || '未分配'}
