@@ -1,5 +1,7 @@
-const { app, BrowserWindow, protocol, dialog } = require('electron');
+const { app, BrowserWindow, protocol, dialog, ipcMain } = require('electron');
 const path = require('path');
+const { initDatabase, closeDatabase } = require('./database');
+const { registerIpcHandlers } = require('./ipcHandlers');
 
 let mainWindow;
 
@@ -13,6 +15,7 @@ function createWindow() {
       contextIsolation: true,
       webSecurity: false,
       devTools: false, // 完全禁用开发者工具
+      preload: path.join(__dirname, 'preload.js'),
     },
     title: 'DBL出租房管理系统V1.0',
     autoHideMenuBar: true,
@@ -63,9 +66,12 @@ function createWindow() {
   }
 
   // 添加关闭窗口时的确认对话框
-  mainWindow.on('close', function (event) {
+  const handleClose = function (event) {
+    // 阻止默认关闭行为
+    event.preventDefault();
+    
     // 显示确认对话框
-    const { response } = dialog.showMessageBoxSync(mainWindow, {
+    const response = dialog.showMessageBoxSync(mainWindow, {
       type: 'question',
       title: '确认关闭',
       message: '确定要关闭程序吗？',
@@ -74,11 +80,19 @@ function createWindow() {
       cancelId: 0
     });
     
-    // 如果用户点击取消，则阻止关闭
-    if (response === 0) {
-      event.preventDefault();
+    // 如果用户点击确定（索引1），则关闭窗口
+    if (response === 1) {
+      // 移除关闭事件监听器，避免无限循环
+      mainWindow.removeListener('close', handleClose);
+      // 关闭数据库
+      closeDatabase();
+      // 关闭窗口
+      mainWindow.close();
     }
-  });
+    // 如果用户点击取消（索引0），不做任何操作，窗口保持打开
+  };
+  
+  mainWindow.on('close', handleClose);
 
   mainWindow.on('closed', function () {
     mainWindow = null;
@@ -86,13 +100,22 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  initDatabase();
+  registerIpcHandlers();
   createWindow();
 });
 
+let isQuitting = false;
+
 app.on('window-all-closed', function () {
+  closeDatabase();
   if (process.platform !== 'darwin') {
     app.quit();
   }
+});
+
+app.on('before-quit', () => {
+  isQuitting = true;
 });
 
 app.on('activate', function () {

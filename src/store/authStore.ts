@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { AuthState, User, UserRole, NewUserInput } from '../types';
-import { persist } from 'zustand/middleware';
 
 // 简单密码哈希（桌面应用场景）
 const SALT = 'dbl-rental-2024';
@@ -79,8 +78,7 @@ const initialUsers: User[] = [
 
 // 登录状态管理
 export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
+  (set, get) => ({
       user: null,
       isAuthenticated: false,
       users: initialUsers,
@@ -188,39 +186,5 @@ export const useAuthStore = create<AuthState>()(
         const { user } = get();
         return user?.role === 'staff';
       },
-    }),
-    {
-      name: 'auth-storage',
-      // 确保不会用初始数据覆盖已有的持久化数据
-      merge: (persistedState, currentState) => {
-        const merged = {
-          ...currentState,
-          ...(persistedState as any),
-        };
-
-        // 确保至少有一个默认用户
-        if (!merged.users || merged.users.length === 0) {
-          merged.users = initialUsers;
-        } else {
-          // 确保所有用户都有role字段，admin用户始终是admin角色
-          merged.users = merged.users.map((user: any) => ({
-            ...user,
-            role: user.username === 'admin' ? 'admin' : (user.role || 'staff'),
-            // 移除 password 强制重置，保留用户修改后的密码
-          }));
-        }
-
-        // 确保当前登录用户也有正确的角色
-        if (merged.user) {
-          if (merged.user.username === 'admin') {
-            merged.user.role = 'admin';
-          } else if (!merged.user.role) {
-            merged.user.role = 'staff';
-          }
-        }
-
-        return merged;
-      },
-    }
-  )
+    })
 );

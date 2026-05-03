@@ -6,6 +6,7 @@ x64:
     - dist
     - electron
     - package.json
+    - node_modules/better-sqlite3/**/*
     - '!**/*.{iml,hprof,orig,pyc,pyo,rbc,swp,csproj,sln,suo,xproj,cc,d.ts,mk,a,o,forge-meta,pdb}'
     - '!**/._*'
     - '!**/electron-builder.{yaml,yml,json,json5,toml,ts}'
@@ -18,6 +19,7 @@ x64:
     - dist
     - electron
     - package.json
+    - node_modules/better-sqlite3/**/*
 arm64:
   firstOrDefaultFilePatterns:
     - '!**/node_modules'
@@ -26,6 +28,7 @@ arm64:
     - dist
     - electron
     - package.json
+    - node_modules/better-sqlite3/**/*
     - '!**/*.{iml,hprof,orig,pyc,pyo,rbc,swp,csproj,sln,suo,xproj,cc,d.ts,mk,a,o,forge-meta,pdb}'
     - '!**/._*'
     - '!**/electron-builder.{yaml,yml,json,json5,toml,ts}'
@@ -38,3 +41,4 @@ arm64:
     - dist
     - electron
     - package.json
+    - node_modules/better-sqlite3/**/*

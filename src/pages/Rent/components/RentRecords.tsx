@@ -305,13 +305,11 @@ const RentRecords: React.FC<RentRecordsProps> = ({
               {/* 合计行 */}
               {filteredReceipts.length > 0 && (
                 <tr className="bg-gray-50 font-semibold">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={1}>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={2}>
                     合计
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={2}>
-                    
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={3}>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={1}></td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     ¥{filteredReceipts.reduce((sum, receipt) => sum + receipt.rentAmount, 0)}
                   </td>
@@ -333,7 +331,7 @@ const RentRecords: React.FC<RentRecordsProps> = ({
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-blue-900">
                     ¥{filteredReceipts.reduce((sum, receipt) => sum + receipt.totalAmount, 0)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500" colSpan={1}>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500" colSpan={2}>
                     共 {filteredReceipts.length} 条记录
                   </td>
                 </tr>

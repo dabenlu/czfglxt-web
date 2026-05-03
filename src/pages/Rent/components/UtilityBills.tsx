@@ -314,13 +314,9 @@ const UtilityBills: React.FC<UtilityBillsProps> = ({
               {/* 合计行 */}
               {filteredUtilityBills.length > 0 && (
                 <tr className="bg-gray-50 font-semibold">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={1}>
-              合计
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={4}>
-              
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={1}></td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900" colSpan={4}>
+                    合计
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {filteredUtilityBills.reduce((sum, bill) => sum + (bill.electricityUsage || 0), 0)}
                   </td>

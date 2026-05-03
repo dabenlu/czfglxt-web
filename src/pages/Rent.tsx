@@ -220,6 +220,7 @@ const Rent: React.FC = () => {
           onClose={handleCloseModal}
           editingItem={editingItem}
           tenants={tenants}
+          properties={properties}
         />
       )}
 
@@ -229,6 +230,7 @@ const Rent: React.FC = () => {
           onClose={handleCloseModal}
           editingItem={editingItem}
           tenants={tenants}
+          properties={properties}
           rentReceipts={rentReceipts}
         />
       )}

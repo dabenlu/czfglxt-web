@@ -117,7 +117,7 @@ export const useAppStore = create<AppState & {
   updateBillGenerationRule: (id: string, rule: Partial<BillGenerationRule>) => void;
   deleteBillGenerationRule: (id: string) => void;
   setBillGenerationRules: (rules: BillGenerationRule[]) => void;
-}>()(
+}>(
   (set, get) => ({
     properties: initialProperties,
     tenants: initialTenants,

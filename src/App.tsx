@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { scheduler } from './utils/scheduler';
+import { useDatabaseInit, useDatabaseSync } from './hooks/useDatabase';
 import Activate from './pages/Activate';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -19,16 +20,28 @@ import Layout from './components/Layout';
 
 const App: React.FC = () => {
   const { isAuthenticated, isActivated } = useAuthStore();
+  const { isInitialized } = useDatabaseInit();
+  
+  useDatabaseSync();
 
-  // 应用启动时启动调度器
   useEffect(() => {
     scheduler.start();
     
-    // 应用卸载时停止调度器
     return () => {
       scheduler.stop();
     };
   }, []);
+
+  if (!isInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-900 mx-auto"></div>
+          <p className="mt-4 text-gray-600">正在加载数据...</p>
+        </div>
+      </div>
+    );
+  }
 
   const ActivatedRoute = ({ children }: { children: React.ReactNode }) => {
     if (!isActivated) {

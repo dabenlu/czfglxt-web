@@ -6,6 +6,7 @@ interface ReceiptDetailModalProps {
   onClose: () => void;
   editingItem: any;
   tenants: any[];
+  properties: any[];
 }
 
 interface ReceiptVoucherModalProps {
@@ -13,6 +14,7 @@ interface ReceiptVoucherModalProps {
   onClose: () => void;
   editingItem: any;
   tenants: any[];
+  properties: any[];
   rentReceipts: any[];
 }
 
@@ -37,11 +39,13 @@ export const ReceiptDetailModal: React.FC<ReceiptDetailModalProps> = ({
   isOpen,
   onClose,
   editingItem,
-  tenants
+  tenants,
+  properties
 }) => {
   if (!isOpen || !editingItem) return null;
 
   const tenant = tenants.find(t => t.id === editingItem.tenantId);
+  const property = properties.find(p => p.id === editingItem.propertyId);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -63,7 +67,7 @@ export const ReceiptDetailModal: React.FC<ReceiptDetailModalProps> = ({
           <div className="space-y-4 mb-6">
             <div className="flex justify-between">
               <span className="text-gray-600">房源房号:</span>
-              <span className="font-medium">{editingItem.propertyNumber}</span>
+              <span className="font-medium">{property?.name || editingItem.propertyNumber || '未分配'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">租户:</span>
@@ -137,20 +141,23 @@ export const ReceiptVoucherModal: React.FC<ReceiptVoucherModalProps> = ({
   onClose,
   editingItem,
   tenants,
+  properties,
   rentReceipts
 }) => {
   if (!isOpen || !editingItem) return null;
 
   const tenant = tenants.find(t => t.id === editingItem.tenantId);
+  const property = properties.find(p => p.id === editingItem.propertyId);
+  const propertyNumber = property?.name || editingItem.propertyNumber || '';
   const paymentDate = editingItem.paymentDate || new Date().toISOString().split('T')[0];
   const dateStr = paymentDate.replace(/-/g, '');
   const sameDayReceipts = rentReceipts.filter(
-    r => r.propertyNumber === editingItem.propertyNumber && 
+    r => (property?.id === r.propertyId || r.propertyNumber === editingItem.propertyNumber) && 
          r.paymentDate === paymentDate && 
          r.status === '已支付'
   );
   const serialNumber = sameDayReceipts.length.toString().padStart(3, '0');
-  const voucherNumber = `${editingItem.propertyNumber}-${dateStr}-${serialNumber}`;
+  const voucherNumber = `${propertyNumber}-${dateStr}-${serialNumber}`;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -177,7 +184,7 @@ export const ReceiptVoucherModal: React.FC<ReceiptVoucherModalProps> = ({
           <div className="space-y-4 mb-6">
             <div className="flex justify-between">
               <span className="text-gray-600">房源房号:</span>
-              <span className="font-medium">{editingItem.propertyNumber}</span>
+              <span className="font-medium">{property?.name || editingItem.propertyNumber || '未分配'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">租户:</span>

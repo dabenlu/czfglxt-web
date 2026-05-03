@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useAppStore } from '../store/appStore';
 import { Download, Upload, RefreshCw, FileJson, AlertCircle } from 'lucide-react';
+import { dbService } from '../services/dbService';
 
 // 数据校验函数
 const validateImportData = (data: any): { valid: boolean; errors: string[] } => {
@@ -30,7 +31,7 @@ const validateImportData = (data: any): { valid: boolean; errors: string[] } => 
 
   // 通用校验：所有数组字段必须是数组
   const arrayFields = ['tenants', 'rentRecords', 'equipment', 'maintenanceRecords',
-                       'utilityBills', 'rentReceipts', 'contractTemplates', 'smartMeters'];
+                       'utilityBills', 'rentReceipts', 'contractTemplates', 'smartMeters', 'landlords'];
   arrayFields.forEach(field => {
     if (data[field] && !Array.isArray(data[field])) {
       errors.push(`${field} 数据格式错误`);
@@ -53,6 +54,7 @@ const BackupRestore: React.FC = () => {
     rentReceipts,
     contractTemplates,
     smartMeters,
+    landlords,
     setProperties, 
     setTenants, 
     setContracts, 
@@ -62,19 +64,21 @@ const BackupRestore: React.FC = () => {
     setUtilityBills, 
     setRentReceipts,
     setContractTemplates,
-    setSmartMeters
+    setSmartMeters,
+    setLandlords
   } = useAppStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      const backupData = {
-        version: '1.2',
-        exportDate: new Date().toISOString(),
-        data: {
-          users,
+      let dataToExport;
+      
+      if (window.electronDB) {
+        dataToExport = await dbService.exportAll();
+      } else {
+        dataToExport = {
           properties,
           tenants,
           contracts,
@@ -85,7 +89,14 @@ const BackupRestore: React.FC = () => {
           rentReceipts,
           contractTemplates,
           smartMeters,
-        },
+          landlords,
+        };
+      }
+      
+      const backupData = {
+        version: '1.2',
+        exportDate: new Date().toISOString(),
+        data: dataToExport,
       };
 
       const dataStr = JSON.stringify(backupData, null, 2);
@@ -123,65 +134,87 @@ const BackupRestore: React.FC = () => {
     }
   };
 
-  const handleImport = (file: File) => {
+  const handleImport = async (file: File) => {
     setIsImporting(true);
     setMessage(null);
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const content = e.target?.result as string;
-        const backupData = JSON.parse(content);
+    try {
+      const content = await file.text();
+      const backupData = JSON.parse(content);
 
-        if (backupData.version && backupData.data) {
-          const { data } = backupData;
+      if (backupData.version && backupData.data) {
+        const { data } = backupData;
 
-          // 数据校验
-          const validation = validateImportData(data);
-          if (!validation.valid) {
-            setMessage({ type: 'error', text: `数据校验失败：${validation.errors.join('; ')}` });
-            setTimeout(() => setMessage(null), 5000);
-            setIsImporting(false);
-            return;
-          }
-
-          // 导入前确认
-          if (!window.confirm('导入将覆盖当前所有数据，确定要继续吗？建议先导出当前数据作为备份。')) {
-            setIsImporting(false);
-            return;
-          }
-
-          if (data.users) setAuthUsers(data.users);
-          if (data.properties) setProperties(data.properties);
-          if (data.tenants) setTenants(data.tenants);
-          if (data.contracts) setContracts(data.contracts);
-          if (data.rentRecords) setRentRecords(data.rentRecords);
-          if (data.equipment) setEquipment(data.equipment);
-          if (data.maintenanceRecords) setMaintenanceRecords(data.maintenanceRecords);
-          if (data.utilityBills) setUtilityBills(data.utilityBills);
-          if (data.rentReceipts) setRentReceipts(data.rentReceipts);
-          if (data.contractTemplates) setContractTemplates(data.contractTemplates);
-          if (data.smartMeters) setSmartMeters(data.smartMeters);
-
-          setMessage({ type: 'success', text: '数据导入成功！' });
-          setTimeout(() => setMessage(null), 3000);
-        } else {
-          setMessage({ type: 'error', text: '无效的备份文件格式！' });
-          setTimeout(() => setMessage(null), 3000);
+        // 数据校验
+        const validation = validateImportData(data);
+        if (!validation.valid) {
+          setMessage({ type: 'error', text: `数据校验失败：${validation.errors.join('; ')}` });
+          setTimeout(() => setMessage(null), 5000);
+          setIsImporting(false);
+          return;
         }
-      } catch {
-        setMessage({ type: 'error', text: '数据导入失败，请检查文件格式！' });
+
+        // 导入前确认
+        if (!window.confirm('导入将覆盖当前所有数据，确定要继续吗？建议先导出当前数据作为备份。')) {
+          setIsImporting(false);
+          return;
+        }
+
+        if (window.electronDB) {
+          await dbService.importAll(data);
+        }
+
+        if (data.users) setAuthUsers(data.users);
+        if (data.properties) setProperties(data.properties);
+        if (data.tenants) setTenants(data.tenants);
+        if (data.contracts) setContracts(data.contracts);
+        if (data.rentRecords) setRentRecords(data.rentRecords);
+        if (data.equipment) setEquipment(data.equipment);
+        if (data.maintenanceRecords) setMaintenanceRecords(data.maintenanceRecords);
+        if (data.utilityBills) setUtilityBills(data.utilityBills);
+        if (data.rentReceipts) setRentReceipts(data.rentReceipts);
+        if (data.contractTemplates) setContractTemplates(data.contractTemplates);
+        if (data.smartMeters) setSmartMeters(data.smartMeters);
+        if (data.landlords) setLandlords(data.landlords);
+
+        setMessage({ type: 'success', text: '数据导入成功！' });
         setTimeout(() => setMessage(null), 3000);
-      } finally {
-        setIsImporting(false);
+      } else {
+        setMessage({ type: 'error', text: '无效的备份文件格式！' });
+        setTimeout(() => setMessage(null), 3000);
       }
-    };
-    reader.readAsText(file);
+    } catch {
+      setMessage({ type: 'error', text: '数据导入失败，请检查文件格式！' });
+      setTimeout(() => setMessage(null), 3000);
+    } finally {
+      setIsImporting(false);
+    }
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (window.confirm('确定要重置所有数据吗？此操作不可恢复！')) {
       try {
+        if (window.electronDB) {
+          const emptyData = {
+            properties: [],
+            tenants: [],
+            contracts: [],
+            rentRecords: [],
+            equipment: [],
+            maintenanceRecords: [],
+            utilityBills: [],
+            rentReceipts: [],
+            contractTemplates: [],
+            smartMeters: [],
+            landlords: [],
+            meterReadings: [],
+            meterReadingRules: [],
+            feeSettings: [],
+            billGenerationRules: [],
+          };
+          await dbService.importAll(emptyData);
+        }
+
         // 重置用户，只保留默认管理员
         setAuthUsers(useAuthStore.getState().users.filter(u => u.id === '1'));
         setProperties([]);
@@ -194,6 +227,7 @@ const BackupRestore: React.FC = () => {
         setRentReceipts([]);
         setContractTemplates([]);
         setSmartMeters([]);
+        setLandlords([]);
 
         setMessage({ type: 'success', text: '数据重置成功！' });
         setTimeout(() => setMessage(null), 3000);
@@ -310,20 +344,20 @@ const BackupRestore: React.FC = () => {
             <div className="text-sm text-gray-600">用户</div>
           </div>
           <div className="text-center p-4 bg-green-50 rounded-lg">
-            <div className="text-2xl font-bold text-green-600">{properties.length}</div>
-            <div className="text-sm text-gray-600">房号</div>
+            <div className="text-2xl font-bold text-green-600">{landlords.length}</div>
+            <div className="text-sm text-gray-600">房东</div>
           </div>
           <div className="text-center p-4 bg-yellow-50 rounded-lg">
-            <div className="text-2xl font-bold text-yellow-600">{tenants.length}</div>
-            <div className="text-sm text-gray-600">租户</div>
+            <div className="text-2xl font-bold text-yellow-600">{properties.length}</div>
+            <div className="text-sm text-gray-600">房号</div>
           </div>
           <div className="text-center p-4 bg-purple-50 rounded-lg">
-            <div className="text-2xl font-bold text-purple-600">{contracts.length}</div>
-            <div className="text-sm text-gray-600">合同</div>
+            <div className="text-2xl font-bold text-purple-600">{tenants.length}</div>
+            <div className="text-sm text-gray-600">租户</div>
           </div>
           <div className="text-center p-4 bg-pink-50 rounded-lg">
-            <div className="text-2xl font-bold text-pink-600">{rentReceipts.length}</div>
-            <div className="text-sm text-gray-600">收款单</div>
+            <div className="text-2xl font-bold text-pink-600">{contracts.length}</div>
+            <div className="text-sm text-gray-600">合同</div>
           </div>
         </div>
       </div>
