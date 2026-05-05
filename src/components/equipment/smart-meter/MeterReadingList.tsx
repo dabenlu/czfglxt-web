@@ -50,7 +50,7 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
   };
 
   const handleExport = () => {
-    const headers = ['表编号', '类型', '房号', '抄表值', '抄表日期', '抄表类型'];
+    const headers = ['表编号', '类型', '房号', '抄表值', '原始值', '原始数据', '抄表日期', '抄表类型'];
     const csvContent = [
       headers.join(','),
       ...filteredReadings.map(reading => {
@@ -60,6 +60,8 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
           reading.meterType === 'water' ? '水表' : '电表',
           property?.name || '未绑定',
           reading.readingValue,
+          reading.rawValue || '',
+          reading.rawData || '',
           formatReadingDate(reading.readingDate),
           reading.readingType === 'auto' ? '自动' : reading.readingType === 'remote' ? '远程' : '人工'
         ].join(',');
@@ -197,6 +199,12 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
                 抄表值
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                原始值
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                原始数据
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 抄表日期
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -225,6 +233,12 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
                     {reading.readingValue}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {reading.rawValue || '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {reading.rawData || '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {formatReadingDate(reading.readingDate)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -247,7 +261,7 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
             })}
             {filteredReadings.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-6 py-8 text-center text-sm text-gray-500">
+                <td colSpan={9} className="px-6 py-8 text-center text-sm text-gray-500">
                   暂无抄表记录
                 </td>
               </tr>

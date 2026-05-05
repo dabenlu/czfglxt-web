@@ -186,7 +186,8 @@ export interface AuthState {
   users: User[];
   // 软件激活状态
   isActivated: boolean;
-  activate: (registrationCode: string) => boolean;
+  activate: (registrationCode: string) => Promise<boolean>;
+  setIsActivated: (activated: boolean) => void;
   login: (username: string, password: string) => boolean;
   logout: () => void;
   addUser: (user: NewUserInput) => void;
@@ -207,7 +208,7 @@ export interface SmartMeter {
   meterNumber: string; // 表号
   meterType: 'water' | 'electricity'; // 表类型：水表或电表
   propertyId: string; // 绑定的房号
-  protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet'; // 协议类型
+  protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet' | 'delixi'; // 协议类型
   port?: string; // 端口号（TCP）或串口地址（RTU）
   baudRate?: number; // 波特率
   slaveId?: number; // 从站地址
@@ -244,6 +245,8 @@ export interface MeterReading {
   meterType: 'water' | 'electricity'; // 表类型
   propertyId: string; // 绑定的房号
   readingValue: number; // 抄表值
+  rawValue?: number; // 原始返回值
+  rawData?: string; // 原始通信数据
   readingDate: string; // 抄表日期（精确到秒）
   readingType: 'auto' | 'manual' | 'remote'; // 抄表类型：自动、手动或远程
   ruleId?: string; // 关联的抄表规则ID
@@ -312,6 +315,7 @@ export interface AppState {
   landlords: Landlord[];
   feeSettings: FeeSetting[];
   billGenerationRules: BillGenerationRule[];
+  activeSmartMeterTab: string;
   // 检查合同到期并生成草稿
   checkContractExpiration: () => void;
   // 表具状态管理方法

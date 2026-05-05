@@ -117,6 +117,10 @@ export const useAppStore = create<AppState & {
   updateBillGenerationRule: (id: string, rule: Partial<BillGenerationRule>) => void;
   deleteBillGenerationRule: (id: string) => void;
   setBillGenerationRules: (rules: BillGenerationRule[]) => void;
+  
+  // 水电抄表页面 Tab 状态
+  activeSmartMeterTab: string;
+  setActiveSmartMeterTab: (tab: string) => void;
 }>(
   (set, get) => ({
     properties: initialProperties,
@@ -134,6 +138,9 @@ export const useAppStore = create<AppState & {
     landlords: initialLandlords,
     feeSettings: initialFeeSettings,
     billGenerationRules: initialBillGenerationRules,
+    activeSmartMeterTab: 'manual',
+    
+    setActiveSmartMeterTab: (tab: string) => set({ activeSmartMeterTab: tab }),
     
     // 初始化表具状态检测
     initializeMeterStatusChecks: () => {

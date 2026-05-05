@@ -2,8 +2,11 @@ const { app, BrowserWindow, protocol, dialog, ipcMain } = require('electron');
 const path = require('path');
 const { initDatabase, closeDatabase } = require('./database');
 const { registerIpcHandlers } = require('./ipcHandlers');
+const APIServer = require('./apiServer');
 
 let mainWindow;
+let apiServer;
+let canQuit = false;
 
 function createWindow() {
   // 创建窗口时就禁用开发者工具
@@ -17,7 +20,7 @@ function createWindow() {
       devTools: false, // 完全禁用开发者工具
       preload: path.join(__dirname, 'preload.js'),
     },
-    title: 'DBL出租房管理系统V1.0',
+    title: 'DBL出租房管理系统 V1.1',
     autoHideMenuBar: true,
   });
 
@@ -66,7 +69,11 @@ function createWindow() {
   }
 
   // 添加关闭窗口时的确认对话框
-  const handleClose = function (event) {
+  const handleClose = async function (event) {
+    if (canQuit) {
+      return;
+    }
+    
     // 阻止默认关闭行为
     event.preventDefault();
     
@@ -82,12 +89,18 @@ function createWindow() {
     
     // 如果用户点击确定（索引1），则关闭窗口
     if (response === 1) {
-      // 移除关闭事件监听器，避免无限循环
-      mainWindow.removeListener('close', handleClose);
-      // 关闭数据库
-      closeDatabase();
-      // 关闭窗口
-      mainWindow.close();
+      console.log('[Main] User confirmed quit, requesting save...');
+      // 通知前端保存数据
+      mainWindow.webContents.send('app:will-quit');
+      // 等待2秒确保数据保存
+      setTimeout(() => {
+        console.log('[Main] Saving complete, closing...');
+        canQuit = true;
+        // 关闭数据库
+        closeDatabase();
+        // 关闭窗口
+        mainWindow.close();
+      }, 2000);
     }
     // 如果用户点击取消（索引0），不做任何操作，窗口保持打开
   };
@@ -99,16 +112,36 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   initDatabase();
   registerIpcHandlers();
   createWindow();
+  
+  // 启动API服务器
+  try {
+    const dbPath = path.join(app.getPath('userData'), 'rental.db');
+    apiServer = new APIServer(dbPath);
+    const serverInfo = await apiServer.start(3777);
+    console.log('[Main] API Server started:', serverInfo);
+    
+    // 通知前端API服务器地址
+    if (mainWindow) {
+      mainWindow.webContents.on('did-finish-load', () => {
+        mainWindow.webContents.send('api-server:started', serverInfo);
+      });
+    }
+  } catch (error) {
+    console.error('[Main] Failed to start API server:', error);
+  }
 });
 
 let isQuitting = false;
 
 app.on('window-all-closed', function () {
   closeDatabase();
+  if (apiServer) {
+    apiServer.stop();
+  }
   if (process.platform !== 'darwin') {
     app.quit();
   }

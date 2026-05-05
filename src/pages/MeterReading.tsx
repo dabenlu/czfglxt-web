@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../store/authStore';
 import { Plus, Edit, Trash2 } from 'lucide-react';
@@ -7,16 +7,23 @@ import SmartMeterManager from '../components/equipment/SmartMeterManager';
 import EquipmentModal from '../components/equipment/EquipmentModal';
 
 const MeterReading: React.FC = () => {
-  const { smartMeters, meterReadings, meterReadingRules, properties, addSmartMeter, updateSmartMeter, deleteSmartMeter, addMeterReading, updateMeterReading, deleteMeterReading, addMeterReadingRule, updateMeterReadingRule, deleteMeterReadingRule, setMeterReadings, addEquipment, updateEquipment, deleteEquipment, maintenanceRecords } = useAppStore();
+  const { 
+    smartMeters, meterReadings, meterReadingRules, properties, 
+    addSmartMeter, updateSmartMeter, deleteSmartMeter, 
+    addMeterReading, updateMeterReading, deleteMeterReading, 
+    addMeterReadingRule, updateMeterReadingRule, deleteMeterReadingRule, 
+    setMeterReadings, addEquipment, updateEquipment, deleteEquipment, 
+    maintenanceRecords, 
+    activeSmartMeterTab, setActiveSmartMeterTab 
+  } = useAppStore();
   const { isAdmin } = useAuthStore();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalType, setModalType] = useState<'smart-meter' | 'meter-reading' | 'meter-reading-rule'>('smart-meter');
-  const [editingItem, setEditingItem] = useState<SmartMeter | MeterReadingType | MeterReadingRule | null>(null);
-  const [activeSmartMeterTab, setActiveSmartMeterTab] = useState('manual');
-  const [currentMeterType, setCurrentMeterType] = useState<'water' | 'electricity'>('water');
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [modalType, setModalType] = React.useState<'smart-meter' | 'meter-reading' | 'meter-reading-rule'>('smart-meter');
+  const [editingItem, setEditingItem] = React.useState<SmartMeter | MeterReadingType | MeterReadingRule | null>(null);
+  const [currentMeterType, setCurrentMeterType] = React.useState<'water' | 'electricity'>('water');
   
   // 表单数据状态
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = React.useState({
     equipment: {
       name: '',
       type: '',
@@ -37,7 +44,7 @@ const MeterReading: React.FC = () => {
       meterNumber: '',
       meterType: 'water' as 'water' | 'electricity',
       propertyId: '',
-      protocol: 'modbus-rtu' as 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet',
+      protocol: 'modbus-rtu' as 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet' | 'delixi',
       port: '',
       baudRate: 9600,
       slaveId: 1,
@@ -50,6 +57,8 @@ const MeterReading: React.FC = () => {
       meterType: 'water' as 'water' | 'electricity',
       propertyId: '',
       readingValue: 0,
+      rawValue: undefined,
+      rawData: undefined,
       readingDate: new Date().toISOString().slice(0, 16),
       readingType: 'manual' as 'auto' | 'manual' | 'remote',
     },

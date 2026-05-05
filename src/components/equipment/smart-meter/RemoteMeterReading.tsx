@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Zap, Droplets, RefreshCw, Check, X } from 'lucide-react';
+import { Zap, Droplets, RefreshCw, Check, X, AlertCircle } from 'lucide-react';
 import { SmartMeter, Property, MeterReading } from '../../../types';
+import { AdapterFactory } from '../../../utils/protocolAdapters';
 
 interface RemoteMeterReadingProps {
   smartMeters: SmartMeter[];
@@ -17,6 +18,7 @@ const RemoteMeterReading: React.FC<RemoteMeterReadingProps> = ({
 }) => {
   const [status, setStatus] = useState<Record<string, 'idle' | 'reading' | 'success' | 'error'>>({});
   const [readingValue, setReadingValue] = useState<Record<string, number>>({});
+  const [errorMessage, setErrorMessage] = useState<Record<string, string>>({});
 
   const formatReadingDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -35,34 +37,51 @@ const RemoteMeterReading: React.FC<RemoteMeterReadingProps> = ({
     return readings.sort((a, b) => new Date(b.readingDate).getTime() - new Date(a.readingDate).getTime())[0];
   };
 
-  const handleRemoteReading = (meter: SmartMeter) => {
+  const handleRemoteReading = async (meter: SmartMeter) => {
     setStatus(prev => ({ ...prev, [meter.id]: 'reading' }));
+    setErrorMessage(prev => ({ ...prev, [meter.id]: '' }));
     
-    // 模拟远程抄表过程
-    setTimeout(() => {
-      // 生成随机读数作为模拟数据
-      const randomValue = Math.floor(Math.random() * 1000) + 100;
-      setReadingValue(prev => ({ ...prev, [meter.id]: randomValue }));
-      setStatus(prev => ({ ...prev, [meter.id]: 'success' }));
+    try {
+      const adapter = AdapterFactory.getAdapter(meter.protocol);
+      const result = await adapter.readMeter(meter);
       
-      // 添加新的抄表记录
-      if (onAddMeterReading) {
-        onAddMeterReading({
-          meterId: meter.id,
-          meterNumber: meter.meterNumber,
-          meterType: meter.meterType,
-          propertyId: meter.propertyId,
-          readingValue: randomValue,
-          readingDate: new Date().toISOString(),
-          readingType: 'remote'
-        });
+      if (result.success) {
+        setReadingValue(prev => ({ ...prev, [meter.id]: result.value }));
+        setStatus(prev => ({ ...prev, [meter.id]: 'success' }));
+        
+        if (onAddMeterReading) {
+          onAddMeterReading({
+            meterId: meter.id,
+            meterNumber: meter.meterNumber,
+            meterType: meter.meterType,
+            propertyId: meter.propertyId,
+            readingValue: result.value,
+            rawValue: result.rawValue,
+            rawData: result.rawData,
+            readingDate: result.timestamp,
+            readingType: 'remote'
+          });
+        }
+        
+        setTimeout(() => {
+          setStatus(prev => ({ ...prev, [meter.id]: 'idle' }));
+        }, 3000);
+      } else {
+        setStatus(prev => ({ ...prev, [meter.id]: 'error' }));
+        setErrorMessage(prev => ({ ...prev, [meter.id]: result.error || '读取失败' }));
+        
+        setTimeout(() => {
+          setStatus(prev => ({ ...prev, [meter.id]: 'idle' }));
+        }, 5000);
       }
+    } catch (error) {
+      setStatus(prev => ({ ...prev, [meter.id]: 'error' }));
+      setErrorMessage(prev => ({ ...prev, [meter.id]: error instanceof Error ? error.message : '未知错误' }));
       
-      // 3秒后重置状态
       setTimeout(() => {
         setStatus(prev => ({ ...prev, [meter.id]: 'idle' }));
-      }, 3000);
-    }, 2000);
+      }, 5000);
+    }
   };
 
   const filteredMeters = smartMeters;
@@ -87,13 +106,16 @@ const RemoteMeterReading: React.FC<RemoteMeterReadingProps> = ({
                 房号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                通信协议
+                网关IP
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                从站地址
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 状态
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                最新读数
+                最新读数(m³)
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 最新抄表时间
@@ -125,46 +147,66 @@ const RemoteMeterReading: React.FC<RemoteMeterReadingProps> = ({
                     {property?.name || '未绑定'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {meter.protocol.toUpperCase()}
+                    {meter.ipAddress || '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {meter.slaveId || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${status[meter.id] === 'reading' ? 'bg-blue-100 text-blue-800' : status[meter.id] === 'success' ? 'bg-green-100 text-green-800' : status[meter.id] === 'error' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'}`}>
+                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                      status[meter.id] === 'reading' ? 'bg-blue-100 text-blue-800' : 
+                      status[meter.id] === 'success' ? 'bg-green-100 text-green-800' : 
+                      status[meter.id] === 'error' ? 'bg-red-100 text-red-800' : 
+                      'bg-gray-100 text-gray-800'
+                    }`}>
                       {status[meter.id] === 'reading' ? '抄表中...' : 
                        status[meter.id] === 'success' ? '成功' : 
                        status[meter.id] === 'error' ? '失败' : '就绪'}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {readingValue[meter.id] ? readingValue[meter.id] : (latestReading ? latestReading.readingValue : '-')}
+                    {readingValue[meter.id] !== undefined ? readingValue[meter.id] : (latestReading ? latestReading.readingValue : '-')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {latestReading ? formatReadingDate(latestReading.readingDate) : '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <button
-                      onClick={() => handleRemoteReading(meter)}
-                      disabled={status[meter.id] === 'reading'}
-                      className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${status[meter.id] === 'reading' ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-blue-900 text-white hover:bg-blue-800'}`}
-                    >
-                      {status[meter.id] === 'reading' ? (
-                        <RefreshCw size={16} className="mr-1 animate-spin" />
-                      ) : status[meter.id] === 'success' ? (
-                        <Check size={16} className="mr-1" />
-                      ) : status[meter.id] === 'error' ? (
-                        <X size={16} className="mr-1" />
-                      ) : (
-                        <RefreshCw size={16} className="mr-1" />
-                      )}
-                      远程抄表
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleRemoteReading(meter)}
+                        disabled={status[meter.id] === 'reading'}
+                        className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                          status[meter.id] === 'reading' ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 
+                          'bg-blue-900 text-white hover:bg-blue-800'
+                        }`}
+                        title={!meter.ipAddress ? '请先配置网关IP地址' : !meter.slaveId ? '请先配置从站地址' : '点击远程抄表'}
+                      >
+                        {status[meter.id] === 'reading' ? (
+                          <RefreshCw size={16} className="mr-1 animate-spin" />
+                        ) : status[meter.id] === 'success' ? (
+                          <Check size={16} className="mr-1" />
+                        ) : status[meter.id] === 'error' ? (
+                          <X size={16} className="mr-1" />
+                        ) : (
+                          <RefreshCw size={16} className="mr-1" />
+                        )}
+                        远程抄表
+                      </button>
+                    </div>
+                    {errorMessage[meter.id] && (
+                      <div className="mt-1 text-xs text-red-600 flex items-center">
+                        <AlertCircle size={12} className="mr-1" />
+                        {errorMessage[meter.id]}
+                      </div>
+                    )}
                   </td>
                 </tr>
               );
             })}
             {filteredMeters.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-6 py-8 text-center text-sm text-gray-500">
-                  暂无可用的智能表具
+                <td colSpan={9} className="px-6 py-8 text-center text-sm text-gray-500">
+                  暂无可用的智能表具，请先在"水表管理"或"电表管理"中添加表具
                 </td>
               </tr>
             )}
@@ -174,10 +216,11 @@ const RemoteMeterReading: React.FC<RemoteMeterReadingProps> = ({
       <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
         <h5 className="font-medium text-blue-800 mb-2">操作说明</h5>
         <ul className="text-sm text-blue-700 space-y-1">
+          <li>• 添加表具时请填写<strong>网关IP地址</strong>和<strong>从站地址</strong></li>
+          <li>• 网关IP：TAS-LAN-869网关的IP地址</li>
+          <li>• 从站地址：水表的Modbus地址（查看水表标签或说明书）</li>
           <li>• 点击"远程抄表"按钮获取表具的实时读数</li>
-          <li>• 抄表过程需要2-3秒，请耐心等待</li>
-          <li>• 抄表成功后会显示最新读数</li>
-          <li>• 只有配置了通信协议的表具才能进行远程抄表</li>
+          <li>• 抄表成功后会自动保存读数记录</li>
         </ul>
       </div>
     </div>

@@ -75,10 +75,10 @@ const WaterMeterList: React.FC<WaterMeterListProps> = ({
                 协议
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                端口/地址
+                网关IP
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                波特率
+                从站地址
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 状态
@@ -106,10 +106,10 @@ const WaterMeterList: React.FC<WaterMeterListProps> = ({
                     {meter.protocol === 'modbus-rtu' ? 'Modbus RTU' : 'Modbus TCP'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {meter.port}
+                    {meter.ipAddress || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {meter.baudRate}
+                    {meter.slaveId || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${meter.status === 'online' ? 'bg-green-100 text-green-800' : meter.status === 'error' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>

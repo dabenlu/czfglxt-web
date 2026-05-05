@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { AuthState, User, UserRole, NewUserInput } from '../types';
+import { dbService } from '../services/dbService';
 
 // 简单密码哈希（桌面应用场景）
 const SALT = 'dbl-rental-2024';
@@ -82,8 +83,8 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       users: initialUsers,
-      isActivated: true,
-      activate: (registrationCode) => {
+      isActivated: false,
+      activate: async (registrationCode) => {
         // 使用哈希验证激活码
         const codeHash = hashCode(registrationCode);
         const validHashes = [
@@ -92,10 +93,12 @@ export const useAuthStore = create<AuthState>()(
         ];
         if (validHashes.includes(codeHash)) {
           set({ isActivated: true });
+          await dbService.setSetting('isActivated', 'true');
           return true;
         }
         return false;
       },
+      setIsActivated: (activated: boolean) => set({ isActivated: activated }),
       login: (username, password) => {
         const { isActivated, users } = get();
         if (!isActivated) {

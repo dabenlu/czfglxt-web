@@ -40,10 +40,10 @@ const Sidebar: React.FC = () => {
         <div className="flex justify-center mb-2">
           <img src="./LOGO.svg" alt="Logo" className="w-14 h-14" />
         </div>
-        <h1 className="text-lg font-bold text-center">出租房管理系统V1.0</h1>
+        <h1 className="text-lg font-bold text-center">DBL出租房管理系统</h1>
         {user && (
           <div className="mt-1 text-xs text-blue-100">
-            <p className="text-center">欢迎，{user.name || user.username}</p>
+            <p className="text-center">欢迎您，{user.username || user.name}</p>
           </div>
         )}
       </div>
@@ -81,6 +81,9 @@ const Sidebar: React.FC = () => {
             <span>退出登录</span>
           </button>
         </div>
+      </div>
+      <div className="p-3 border-t border-blue-800 text-center">
+        <p className="text-xs text-blue-200">版本号:V1.1</p>
       </div>
     </div>
   );

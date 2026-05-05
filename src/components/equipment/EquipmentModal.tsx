@@ -22,7 +22,7 @@ interface FormData {
     meterNumber: string;
     meterType: 'water' | 'electricity';
     propertyId: string;
-    protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet';
+    protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet' | 'delixi';
     port: string;
     baudRate: number;
     slaveId: number;
@@ -35,6 +35,8 @@ interface FormData {
     meterType: 'water' | 'electricity';
     propertyId: string;
     readingValue: number;
+    rawValue?: number;
+    rawData?: string;
     readingDate: string;
     readingType: 'auto' | 'manual' | 'remote';
   };
@@ -405,6 +407,7 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                 >
                   <option value="modbus-rtu">Modbus RTU (485)</option>
                   <option value="modbus-tcp">Modbus TCP</option>
+                  <option value="delixi">德力西电表</option>
                   <option value="dlms">DLMS</option>
                   <option value="mbus">M-Bus</option>
                   <option value="bacnet">BACnet</option>

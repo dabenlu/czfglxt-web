@@ -8,7 +8,7 @@ const Activate: React.FC = () => {
   const { activate, isActivated } = useAuthStore();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -17,7 +17,7 @@ const Activate: React.FC = () => {
       return;
     }
 
-    const success = activate(registrationCode);
+    const success = await activate(registrationCode);
     if (success) {
       navigate('/login');
     } else {
