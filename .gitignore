@@ -61,3 +61,8 @@ Thumbs.db
 
 # Testing coverage
 coverage/
+
+# Archives
+*.zip
+*.rar
+*.tar.gz
