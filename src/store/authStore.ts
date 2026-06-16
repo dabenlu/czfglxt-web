@@ -83,26 +83,17 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       users: initialUsers,
-      isActivated: false,
-      activate: async (registrationCode) => {
-        // 使用哈希验证激活码
-        const codeHash = hashCode(registrationCode);
-        const validHashes = [
-          hashCode('DBL1987'),
-        ];
-        if (validHashes.includes(codeHash)) {
-          set({ isActivated: true });
-          await dbService.setSetting('isActivated', 'true');
-          return true;
-        }
-        return false;
+      isActivated: true, // 默认已激活，取消注册码功能
+      activate: async (_registrationCode) => {
+        // 已取消注册码功能，直接返回成功
+        set({ isActivated: true });
+        await dbService.setSetting('isActivated', 'true');
+        return true;
       },
-      setIsActivated: (activated: boolean) => set({ isActivated: activated }),
+      setIsActivated: (_activated: boolean) => set({ isActivated: true }),
       initActivatedStatus: async () => {
-        const saved = await dbService.getSetting('isActivated');
-        if (saved === 'true') {
-          set({ isActivated: true });
-        }
+        // 已取消注册码功能，始终设为已激活
+        set({ isActivated: true });
       },
       login: (username, password) => {
         const { isActivated, users } = get();
