@@ -64,26 +64,8 @@ const validateImportData = (data: any): { valid: boolean; errors: string[] } => 
 };
 
 const BackupRestore: React.FC = () => {
-  const { setUsers: setAuthUsers, setIsActivated, isAdmin } = useAuthStore();
-  const { 
-    setProperties, 
-    setTenants,
-    setContracts,
-    setRentRecords,
-    setEquipment,
-    setMaintenanceRecords,
-    setUtilityBills,
-    setRentReceipts,
-    setContractTemplates,
-    setSmartMeters,
-    setLandlords,
-    setFeeSettings,
-    setBillGenerationRules,
-    setMeterReadings,
-    setMeterReadingRules,
-    setActiveSmartMeterTab,
-    setMeterOrder
-  } = useAppStore();
+  const authStore = useAuthStore();
+  const appStore = useAppStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -111,16 +93,14 @@ const BackupRestore: React.FC = () => {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const settings = await Promise.all([
-          (window as any).electronDB?.getSetting('autoBackupEnabled'),
-          (window as any).electronDB?.getSetting('autoBackupCycle'),
-          (window as any).electronDB?.getSetting('backupDirectory'),
-          (window as any).electronDB?.getSetting('lastBackupTime')
-        ]);
-        if (settings[0] === 'true') setAutoBackupEnabled(true);
-        if (settings[1]) setBackupCycle(settings[1] as any);
-        if (settings[2]) setBackupDirectory(settings[2]);
-        if (settings[3]) setLastBackupTime(settings[3]);
+        const autoBackup = await dbService.getSetting('autoBackupEnabled');
+        const cycle = await dbService.getSetting('autoBackupCycle');
+        const directory = await dbService.getSetting('backupDirectory');
+        const lastBackup = await dbService.getSetting('lastBackupTime');
+        if (autoBackup === 'true') setAutoBackupEnabled(true);
+        if (cycle) setBackupCycle(cycle as any);
+        if (directory) setBackupDirectory(directory);
+        if (lastBackup) setLastBackupTime(lastBackup);
       } catch (e) {
         console.error('[AutoBackup] Failed to load settings:', e);
       }
@@ -183,7 +163,7 @@ const BackupRestore: React.FC = () => {
       const content = JSON.stringify(backupData, null, 2);
 
       const result = await (window as any).electronDB.writeBackupFile(backupDirectory, filename, content);
-      if (result?.success) {
+      if (result && result.success) {
         const nowStr = now.toISOString();
         setLastBackupTime(nowStr);
         await (window as any).electronDB.setSetting('lastBackupTime', nowStr);
@@ -422,25 +402,25 @@ const BackupRestore: React.FC = () => {
         // 保护当前登录用户的会话 - 先记录当前用户
         const { user: currentUser } = useAuthStore.getState();
 
-        if (data.users) setAuthUsers(data.users);
-        if (data.properties) setProperties(data.properties);
-        if (data.tenants) setTenants(data.tenants);
-        if (data.contracts) setContracts(data.contracts);
-        if (data.rentRecords) setRentRecords(data.rentRecords);
-        if (data.equipment) setEquipment(data.equipment);
-        if (data.maintenanceRecords) setMaintenanceRecords(data.maintenanceRecords);
-        if (data.utilityBills) setUtilityBills(data.utilityBills);
-        if (data.rentReceipts) setRentReceipts(data.rentReceipts);
-        if (data.contractTemplates) setContractTemplates(data.contractTemplates);
-        if (data.smartMeters) setSmartMeters(data.smartMeters);
-        if (data.landlords) setLandlords(data.landlords);
-        if (data.feeSettings) setFeeSettings(data.feeSettings);
-        if (data.billGenerationRules) setBillGenerationRules(data.billGenerationRules);
-        if (data.meterReadings) setMeterReadings(data.meterReadings);
-        if (data.meterReadingRules) setMeterReadingRules(data.meterReadingRules);
-        if (data.activeSmartMeterTab) setActiveSmartMeterTab(data.activeSmartMeterTab);
-        if (data.meterOrder) setMeterOrder(data.meterOrder);
-        if (data.isActivated !== undefined) setIsActivated(data.isActivated);
+        if (data.users) authStore.setUsers(data.users);
+        if (data.properties) appStore.setProperties(data.properties);
+        if (data.tenants) appStore.setTenants(data.tenants);
+        if (data.contracts) appStore.setContracts(data.contracts);
+        if (data.rentRecords) appStore.setRentRecords(data.rentRecords);
+        if (data.equipment) appStore.setEquipment(data.equipment);
+        if (data.maintenanceRecords) appStore.setMaintenanceRecords(data.maintenanceRecords);
+        if (data.utilityBills) appStore.setUtilityBills(data.utilityBills);
+        if (data.rentReceipts) appStore.setRentReceipts(data.rentReceipts);
+        if (data.contractTemplates) appStore.setContractTemplates(data.contractTemplates);
+        if (data.smartMeters) appStore.setSmartMeters(data.smartMeters);
+        if (data.landlords) appStore.setLandlords(data.landlords);
+        if (data.feeSettings) appStore.setFeeSettings(data.feeSettings);
+        if (data.billGenerationRules) appStore.setBillGenerationRules(data.billGenerationRules);
+        if (data.meterReadings) appStore.setMeterReadings(data.meterReadings);
+        if (data.meterReadingRules) appStore.setMeterReadingRules(data.meterReadingRules);
+        if (data.activeSmartMeterTab) appStore.setActiveSmartMeterTab(data.activeSmartMeterTab);
+        if (data.meterOrder) appStore.setMeterOrder(data.meterOrder);
+        if (data.isActivated !== undefined) authStore.setIsActivated(data.isActivated);
 
         console.log('[Import] Force saving to database...');
         const success = await forceSaveToDatabase();
@@ -485,24 +465,24 @@ const BackupRestore: React.FC = () => {
   const handleReset = async () => {
     if (window.confirm('确定要重置所有数据吗？此操作不可恢复！')) {
       try {
-        setProperties([]);
-        setTenants([]);
-        setContracts([]);
-        setRentRecords([]);
-        setEquipment([]);
-        setMaintenanceRecords([]);
-        setUtilityBills([]);
-        setRentReceipts([]);
-        setContractTemplates([]);
-        setSmartMeters([]);
-        setLandlords([]);
-        setFeeSettings([]);
-        setBillGenerationRules([]);
-        setMeterReadings([]);
-        setMeterReadingRules([]);
-        setActiveSmartMeterTab('reading');
-        setMeterOrder([]);
-        setIsActivated(false);
+        appStore.setProperties([]);
+        appStore.setTenants([]);
+        appStore.setContracts([]);
+        appStore.setRentRecords([]);
+        appStore.setEquipment([]);
+        appStore.setMaintenanceRecords([]);
+        appStore.setUtilityBills([]);
+        appStore.setRentReceipts([]);
+        appStore.setContractTemplates([]);
+        appStore.setSmartMeters([]);
+        appStore.setLandlords([]);
+        appStore.setFeeSettings([]);
+        appStore.setBillGenerationRules([]);
+        appStore.setMeterReadings([]);
+        appStore.setMeterReadingRules([]);
+        appStore.setActiveSmartMeterTab('reading');
+        appStore.setMeterOrder([]);
+        authStore.setIsActivated(false);
 
         await forceSaveToDatabase();
         
@@ -515,7 +495,7 @@ const BackupRestore: React.FC = () => {
     }
   };
 
-  const admin = isAdmin();
+  const admin = authStore.isAdmin();
   if (!admin) {
     return (
       <div className="flex items-center justify-center h-full">
