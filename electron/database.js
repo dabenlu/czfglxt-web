@@ -221,7 +221,6 @@ function createTables() {
       meter_number TEXT,
       meter_type TEXT,
       property_id TEXT,
-      reading_value REAL,
       raw_value REAL,
       raw_data TEXT,
       reading_date TEXT,

@@ -8,6 +8,7 @@ interface MeterReadingResult {
   success: boolean;
   error?: string;
   waterM3?: number;
+  electricKwh?: number;
   rawValue?: number;
   rawData?: string;
 }
@@ -27,8 +28,8 @@ interface ProtocolAdapter {
 
 // 检查是否在Electron环境中
 function isElectronEnv(): boolean {
-  return typeof window !== 'undefined' && 
-         (window as any).electronDB && 
+  return typeof window !== 'undefined' &&
+         (window as any).electronDB &&
          typeof (window as any).electronDB.meterRead === 'function';
 }
 
@@ -36,7 +37,7 @@ function isElectronEnv(): boolean {
 class ModbusRTUAdapter implements ProtocolAdapter {
   async readMeter(meter: SmartMeter): Promise<MeterReadingResult> {
     const timestamp = new Date().toISOString();
-    
+
     try {
       // 检查是否有必要的连接参数
       if (!meter.ipAddress) {
@@ -67,35 +68,48 @@ class ModbusRTUAdapter implements ProtocolAdapter {
         };
       }
 
-      console.log(`[ModbusRTUAdapter] 读取表具: ${meter.meterNumber}, IP: ${meter.ipAddress}, 从站: ${meter.slaveId}`);
+      const port = meter.port ? parseInt(meter.port) : 8899;
+      console.log(`[ModbusRTUAdapter] 读取表具: ${meter.meterNumber}, IP: ${meter.ipAddress}, 端口: ${port}, 从站: ${meter.slaveId}, 协议: ${meter.protocol}`);
 
       // 调用Electron主进程的TCP/Modbus通信
       const result = await (window as any).electronDB.meterRead({
         host: meter.ipAddress,
-        port: meter.port ? parseInt(meter.port) : 8899,
+        port: port,
         slaveId: meter.slaveId,
         startAddr: 0x0000,
         quantity: 2,
-        timeout: 5000
+        timeout: 5000,
+        funcCode: 0x03,  // 使用功能码0x03（读保持寄存器）
+        protocol: meter.protocol  // 传递协议类型，让主进程决定先尝试哪个协议
       });
 
       console.log('[ModbusRTUAdapter] 读取结果:', result);
 
-      if (result.success && result.waterM3 !== undefined) {
-        return {
-          value: result.waterM3,
-          timestamp,
-          success: true,
-          waterM3: result.waterM3,
-          rawValue: result.rawValue,
-          rawData: result.registerDataHex
-        };
+      if (result.success) {
+        const isElectric = meter.meterType === 'electricity';
+        const value = isElectric && result.electricKwh !== undefined 
+          ? result.electricKwh 
+          : result.waterM3;
+
+        if (value !== undefined) {
+          return {
+            value: value,
+            timestamp,
+            success: true,
+            waterM3: result.waterM3,
+            electricKwh: result.electricKwh,
+            rawValue: result.rawValue,
+            rawData: result.registerDataHex
+          };
+        }
       } else if (result.error) {
+        // 详细记录错误信息，帮助调试
+        console.error('[ModbusRTUAdapter] 读取错误:', result.error);
         return {
           value: 0,
           timestamp,
           success: false,
-          error: result.message || result.error
+          error: result.error || result.message || '通讯异常'
         };
       } else {
         return {
@@ -118,7 +132,7 @@ class ModbusRTUAdapter implements ProtocolAdapter {
 
   async checkStatus(meter: SmartMeter): Promise<MeterStatusResult> {
     const timestamp = new Date().toISOString();
-    
+
     try {
       if (!meter.ipAddress) {
         return {
@@ -137,18 +151,22 @@ class ModbusRTUAdapter implements ProtocolAdapter {
         };
       }
 
+      console.log(`[ModbusRTUAdapter] 检查连接: ${meter.ipAddress}:${meter.port || 8899}`);
+
       // 调用Electron主进程检查连接
       const result = await (window as any).electronDB.meterCheckConnection({
         host: meter.ipAddress,
         port: meter.port ? parseInt(meter.port) : 8899,
-        timeout: 3000
+        timeout: 5000  // 增加超时时间到5秒
       });
+
+      console.log('[ModbusRTUAdapter] 连接检查结果:', result);
 
       if (result.success && result.connected) {
         return {
           status: 'online',
           timestamp,
-          message: '连接正常'
+          message: '网关连接正常'
         };
       } else {
         return {
@@ -158,6 +176,7 @@ class ModbusRTUAdapter implements ProtocolAdapter {
         };
       }
     } catch (error) {
+      console.error('[ModbusRTUAdapter] 连接检测异常:', error);
       return {
         status: 'error',
         timestamp,
@@ -191,23 +210,40 @@ class ModbusTCPAdapter implements ProtocolAdapter {
         };
       }
 
+      const port = meter.port ? parseInt(meter.port) : 502;
+      console.log(`[ModbusTCPAdapter] 连接配置: IP=${meter.ipAddress}, Port=${port}, SlaveId=${meter.slaveId || 1}, 协议: ${meter.protocol}`);
+
       const result = await (window as any).electronDB.meterRead({
         host: meter.ipAddress,
-        port: meter.port ? parseInt(meter.port) : 502,
+        port: port,
         slaveId: meter.slaveId || 1,
         startAddr: 0x0000,
         quantity: 2,
-        timeout: 5000
+        timeout: 5000,
+        protocol: meter.protocol
       });
 
-      if (result.success && result.waterM3 !== undefined) {
-        return {
-          value: result.waterM3,
-          timestamp,
-          success: true,
-          waterM3: result.waterM3
-        };
+      console.log(`[ModbusTCPAdapter] 读取结果:`, result);
+      
+      if (result.success) {
+        const isElectric = meter.meterType === 'electricity';
+        const value = isElectric && result.electricKwh !== undefined 
+          ? result.electricKwh 
+          : result.waterM3;
+
+        if (value !== undefined) {
+          return {
+            value: value,
+            timestamp,
+            success: true,
+            waterM3: result.waterM3,
+            electricKwh: result.electricKwh,
+            rawValue: result.rawValue,
+            rawData: result.registerDataHex
+          };
+        }
       } else if (result.error) {
+        console.error(`[ModbusTCPAdapter] 读取错误:`, result.message || result.error);
         return {
           value: 0,
           timestamp,
@@ -234,7 +270,7 @@ class ModbusTCPAdapter implements ProtocolAdapter {
 
   async checkStatus(meter: SmartMeter): Promise<MeterStatusResult> {
     const timestamp = new Date().toISOString();
-    
+
     if (!meter.ipAddress) {
       return { status: 'error', timestamp, message: '未配置IP地址' };
     }
@@ -310,7 +346,7 @@ class DelixiMeterAdapter implements ProtocolAdapter {
         };
       }
 
-      console.log(`[DelixiMeterAdapter] 读取表具: ${meter.meterNumber}, IP: ${meter.ipAddress}, 从站: ${meter.slaveId}`);
+      console.log(`[DelixiMeterAdapter] 读取表具: ${meter.meterNumber}, IP: ${meter.ipAddress}, 从站: ${meter.slaveId}, 协议: ${meter.protocol}`);
 
       const result = await (window as any).electronDB.meterRead({
         host: meter.ipAddress,
@@ -318,7 +354,8 @@ class DelixiMeterAdapter implements ProtocolAdapter {
         slaveId: meter.slaveId,
         startAddr: 0x0000,
         quantity: 2,
-        timeout: 5000
+        timeout: 5000,
+        protocol: meter.protocol
       });
 
       console.log('[DelixiMeterAdapter] 读取结果:', result);

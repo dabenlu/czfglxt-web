@@ -260,10 +260,10 @@ export const handleUtilityChange = (
         .sort((a, b) => new Date(b.readingDate).getTime() - new Date(a.readingDate).getTime());
       
       if (waterMeterReadings.length > 0) {
-        newUtility.currentWaterMeter = waterMeterReadings[0].readingValue;
+        newUtility.currentWaterMeter = waterMeterReadings[0].rawValue * 0.01;
       }
       if (electricityMeterReadings.length > 0) {
-        newUtility.currentElectricityMeter = electricityMeterReadings[0].readingValue;
+        newUtility.currentElectricityMeter = electricityMeterReadings[0].rawValue * 0.01;
       }
     }
     

@@ -37,12 +37,22 @@ const Rent: React.FC = () => {
 
   // 初始化筛选数据
   useEffect(() => {
+    const getBillDate = (bill: any) => bill.billDate || bill.issueDate || bill.startDate || '';
+
     if (activeTab === 'utility') {
-      // 初始化水电账单数据（创建副本避免修改原数组）
-      setFilteredUtilityBills([...utilityBills].sort((a, b) => b.startDate ? b.startDate.localeCompare(a.startDate || '') : -1));
+      // 初始化水电账单数据（创建副本避免修改原数组，按账单日期降序排序，最新日期在前）
+      setFilteredUtilityBills([...utilityBills].sort((a, b) => {
+        const dateA = getBillDate(a);
+        const dateB = getBillDate(b);
+        return dateB.localeCompare(dateA);
+      }));
     } else if (activeTab === 'receipt') {
-      // 初始化房租账单数据（创建副本避免修改原数组）
-      setFilteredReceipts([...rentReceipts].sort((a, b) => b.issueDate ? b.issueDate.localeCompare(a.issueDate || '') : -1));
+      // 初始化房租账单数据（创建副本避免修改原数组，按账单日期降序排序，最新日期在前）
+      setFilteredReceipts([...rentReceipts].sort((a, b) => {
+        const dateA = getBillDate(a);
+        const dateB = getBillDate(b);
+        return dateB.localeCompare(dateA);
+      }));
     }
   }, [activeTab, utilityBills, rentReceipts]);
   const [isModalOpen, setIsModalOpen] = useState(false);

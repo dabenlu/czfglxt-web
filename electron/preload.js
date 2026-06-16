@@ -20,4 +20,14 @@ contextBridge.exposeInMainWorld('electronDB', {
   meterRead: (options) => ipcRenderer.invoke('meter:read', options),
   meterCheckConnection: (options) => ipcRenderer.invoke('meter:checkConnection', options),
   meterCloseAll: () => ipcRenderer.invoke('meter:closeAll'),
+  warmupConnection: (host, port) => ipcRenderer.invoke('meter:warmup', host, port),
+  
+  // 应用信息API
+  getVersion: () => ipcRenderer.invoke('app:getVersion'),
+
+  // 自动备份API
+  selectDirectory: () => ipcRenderer.invoke('backup:selectDirectory'),
+  writeBackupFile: (directory, filename, content) => ipcRenderer.invoke('backup:writeFile', directory, filename, content),
+  listBackupFiles: (directory) => ipcRenderer.invoke('backup:listFiles', directory),
+  deleteBackupFile: (filePath) => ipcRenderer.invoke('backup:deleteFile', filePath),
 });

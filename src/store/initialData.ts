@@ -38,10 +38,13 @@ export const initialUtilityBills: UtilityBill[] = [];
 export const initialRentReceipts: RentReceipt[] = [];
 
 // 合同模板数据
+const _createdAt = new Date().toISOString();
 export const initialContractTemplates: ContractTemplate[] = [
   {
     id: '1',
     name: '标准房屋租赁合同',
+    createdAt: _createdAt,
+    updatedAt: _createdAt,
     content: `房屋租赁合同
 
 合同编号：{contractNumber}
@@ -101,6 +104,8 @@ export const initialContractTemplates: ContractTemplate[] = [
   {
     id: '2',
     name: '简易房屋租赁合同',
+    createdAt: _createdAt,
+    updatedAt: _createdAt,
     content: `房屋租赁合同
 
 合同编号：{contractNumber}
@@ -140,6 +145,8 @@ export const initialContractTemplates: ContractTemplate[] = [
   {
     id: '3',
     name: '自建房租赁合同',
+    createdAt: _createdAt,
+    updatedAt: _createdAt,
     content: `房屋租赁合同
 
 合同编号：{contractNumber}
@@ -212,6 +219,8 @@ export const initialContractTemplates: ContractTemplate[] = [
   {
     id: '4',
     name: '常用房屋租赁合同',
+    createdAt: _createdAt,
+    updatedAt: _createdAt,
     content: `房屋租赁合同
 
 合同编号：{contractNumber}

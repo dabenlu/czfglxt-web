@@ -1,15 +1,52 @@
-const { app, BrowserWindow, protocol, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('path');
-const { initDatabase, closeDatabase } = require('./database');
+const fs = require('fs');
+const { initDatabase, getDatabase } = require('./database');
 const { registerIpcHandlers } = require('./ipcHandlers');
 const APIServer = require('./apiServer');
 
-let mainWindow;
-let apiServer;
+let mainWindow = null;
+let apiServer = null;
 let canQuit = false;
 
+process.on('uncaughtException', (error) => {
+  console.error('[Main] Uncaught Exception:', error);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('[Main] Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+function resolveDistPath() {
+  try {
+    const asarPath = path.join(path.dirname(__dirname), 'dist');
+    if (fs.existsSync(asarPath)) {
+      return asarPath;
+    }
+    const sameDir = path.join(__dirname, 'dist');
+    if (fs.existsSync(sameDir)) {
+      return sameDir;
+    }
+    const parentDir = path.resolve(__dirname, '..', '..', 'dist');
+    if (fs.existsSync(parentDir)) {
+      return parentDir;
+    }
+  } catch (e) {
+    console.warn('[Main] dist path detection error:', e);
+  }
+  return path.join(__dirname, '..', 'dist');
+}
+
+// 读取 package.json 版本号（用于 IPC 获取版本号）
+let APP_VERSION = '1.2.0';
+try {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf-8'));
+  APP_VERSION = pkg.version || '1.2.0';
+} catch (e) {
+  console.log('[Main] 无法读取 package.json:', e.message);
+}
+
 function createWindow() {
-  // 创建窗口时就禁用开发者工具
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 700,
@@ -17,67 +54,39 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       webSecurity: false,
-      devTools: false, // 完全禁用开发者工具
+      devTools: true,
       preload: path.join(__dirname, 'preload.js'),
     },
-    title: 'DBL出租房管理系统 V1.1',
+    title: 'DBL出租房管理系统',
     autoHideMenuBar: true,
   });
 
-  // 窗口创建后自动最大化
   mainWindow.maximize();
 
-  // 强制禁用开发者工具 - 多重防护
-  mainWindow.webContents.on('devtools-opened', () => {
-    console.log('DevTools opened, closing it...');
-    mainWindow.webContents.closeDevTools();
-  });
-  
-  // 禁止通过快捷键打开开发者工具
-  mainWindow.webContents.on('before-input-event', (event, input) => {
-    // 检测 Ctrl+Shift+I 或 Cmd+Shift+I
-    const isDevToolsShortcut = (
-      (input.control || input.meta) &&
-      input.shift &&
-      input.key === 'I'
-    );
-    // 检测 F12
-    const isF12 = input.key === 'F12';
-    // 检测 Ctrl+Shift+J 或 Cmd+Shift+J
-    const isConsoleShortcut = (
-      (input.control || input.meta) &&
-      input.shift &&
-      input.key === 'J'
-    );
-    
-    if (isDevToolsShortcut || isF12 || isConsoleShortcut) {
-      event.preventDefault();
-      console.log('DevTools shortcut blocked');
-    }
-  });
-  
-  // 禁止通过菜单打开开发者工具
-  mainWindow.setMenu(null); // 移除默认菜单
-  
-  if (process.env.NODE_ENV === 'development') {
-    mainWindow.loadURL('http://localhost:5173');
-    // 在开发模式下也不自动打开开发者工具
-    // mainWindow.webContents.openDevTools();
-  } else {
-    const indexPath = path.join(__dirname, '../dist', 'index.html');
+  mainWindow.setMenu(null);
+
+  // 始终加载 dist 目录中的已构建文件进行测试
+  const distPath = resolveDistPath();
+  const indexPath = path.join(distPath, 'index.html');
+  if (fs.existsSync(indexPath)) {
     mainWindow.loadFile(indexPath);
+  } else {
+    console.error('[Main] index.html not found at:', indexPath);
+    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   }
 
-  // 添加关闭窗口时的确认对话框
+  mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+    console.error('[Main] Renderer load failed:', errorCode, errorDescription);
+  });
+
+  mainWindow.webContents.on('crashed', (event, killed) => {
+    console.error('[Main] Renderer crashed, killed:', killed);
+  });
+
   const handleClose = async function (event) {
-    if (canQuit) {
-      return;
-    }
-    
-    // 阻止默认关闭行为
+    if (canQuit) return;
     event.preventDefault();
-    
-    // 显示确认对话框
+
     const response = dialog.showMessageBoxSync(mainWindow, {
       type: 'question',
       title: '确认关闭',
@@ -86,25 +95,28 @@ function createWindow() {
       defaultId: 0,
       cancelId: 0
     });
-    
-    // 如果用户点击确定（索引1），则关闭窗口
+
     if (response === 1) {
-      console.log('[Main] User confirmed quit, requesting save...');
-      // 通知前端保存数据
-      mainWindow.webContents.send('app:will-quit');
-      // 等待2秒确保数据保存
-      setTimeout(() => {
-        console.log('[Main] Saving complete, closing...');
-        canQuit = true;
-        // 关闭数据库
+      console.log('[Main] User confirmed quit');
+      // 先通知渲染进程保存数据
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('app:will-quit');
+      }
+      // 等待渲染进程保存数据
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      canQuit = true;
+      try {
+        const { closeDatabase } = require('./database');
         closeDatabase();
-        // 关闭窗口
+      } catch (e) {
+        console.error('[Main] Close database error:', e);
+      }
+      if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.close();
-      }, 2000);
+      }
     }
-    // 如果用户点击取消（索引0），不做任何操作，窗口保持打开
   };
-  
+
   mainWindow.on('close', handleClose);
 
   mainWindow.on('closed', function () {
@@ -113,34 +125,64 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
-  initDatabase();
-  registerIpcHandlers();
-  createWindow();
-  
-  // 启动API服务器
+  console.log('[Main] App starting...');
+
+  try {
+    initDatabase();
+    console.log('[Main] Database initialized');
+  } catch (dbError) {
+    console.error('[Main] Database init error:', dbError);
+  }
+
+  try {
+    registerIpcHandlers();
+    console.log('[Main] IPC handlers registered');
+  } catch (ipcError) {
+    console.error('[Main] IPC handlers error:', ipcError);
+  }
+
+  try {
+    createWindow();
+    console.log('[Main] Window created');
+  } catch (winError) {
+    console.error('[Main] Window creation error:', winError);
+  }
+
   try {
     const dbPath = path.join(app.getPath('userData'), 'rental.db');
     apiServer = new APIServer(dbPath);
     const serverInfo = await apiServer.start(3777);
     console.log('[Main] API Server started:', serverInfo);
-    
-    // 通知前端API服务器地址
+
     if (mainWindow) {
       mainWindow.webContents.on('did-finish-load', () => {
         mainWindow.webContents.send('api-server:started', serverInfo);
       });
     }
   } catch (error) {
-    console.error('[Main] Failed to start API server:', error);
+    console.error('[Main] Failed to start API server (non-fatal):', error);
   }
+
+  app.on('activate', function () {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
 });
 
-let isQuitting = false;
-
 app.on('window-all-closed', function () {
-  closeDatabase();
+  try {
+    const { closeDatabase } = require('./database');
+    closeDatabase();
+  } catch (e) {
+    console.error('[Main] Close database on all-closed:', e);
+  }
   if (apiServer) {
-    apiServer.stop();
+    try {
+      apiServer.stop();
+    } catch (e) {
+      console.error('[Main] API server stop error:', e);
+    }
   }
   if (process.platform !== 'darwin') {
     app.quit();
@@ -148,11 +190,5 @@ app.on('window-all-closed', function () {
 });
 
 app.on('before-quit', () => {
-  isQuitting = true;
-});
-
-app.on('activate', function () {
-  if (mainWindow === null) {
-    createWindow();
-  }
+  canQuit = true;
 });

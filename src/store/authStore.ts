@@ -88,8 +88,7 @@ export const useAuthStore = create<AuthState>()(
         // 使用哈希验证激活码
         const codeHash = hashCode(registrationCode);
         const validHashes = [
-          hashCode('7219873056289056'),
-          hashCode('DBL2024'),
+          hashCode('DBL1987'),
         ];
         if (validHashes.includes(codeHash)) {
           set({ isActivated: true });
@@ -99,6 +98,12 @@ export const useAuthStore = create<AuthState>()(
         return false;
       },
       setIsActivated: (activated: boolean) => set({ isActivated: activated }),
+      initActivatedStatus: async () => {
+        const saved = await dbService.getSetting('isActivated');
+        if (saved === 'true') {
+          set({ isActivated: true });
+        }
+      },
       login: (username, password) => {
         const { isActivated, users } = get();
         if (!isActivated) {

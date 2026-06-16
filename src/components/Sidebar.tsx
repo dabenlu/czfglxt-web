@@ -18,6 +18,15 @@ import { useAuthStore } from '../store/authStore';
 const Sidebar: React.FC = () => {
   const location = useLocation();
   const { logout, user, isAdmin, isManager, isStaff } = useAuthStore();
+  const [version, setVersion] = React.useState('1.2.0');
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined' && (window as any).electronDB?.getVersion) {
+      (window as any).electronDB.getVersion().then((v: string) => {
+        if (v) setVersion(v);
+      }).catch(() => {});
+    }
+  }, []);
   
   // 定义菜单项
   const menuItems = [
@@ -83,7 +92,7 @@ const Sidebar: React.FC = () => {
         </div>
       </div>
       <div className="p-3 border-t border-blue-800 text-center">
-        <p className="text-xs text-blue-200">版本号:V1.1</p>
+        <p className="text-xs text-blue-200">版本号:V{version}</p>
       </div>
     </div>
   );

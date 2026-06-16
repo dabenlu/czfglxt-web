@@ -56,10 +56,9 @@ const MeterReading: React.FC = () => {
       meterNumber: '',
       meterType: 'water' as 'water' | 'electricity',
       propertyId: '',
-      readingValue: 0,
-      rawValue: undefined,
+      rawValue: 0,
       rawData: undefined,
-      readingDate: new Date().toISOString().slice(0, 16),
+      readingDate: new Date().toISOString().slice(0, 19),
       readingType: 'manual' as 'auto' | 'manual' | 'remote',
     },
     meterReadingRule: {
@@ -126,8 +125,8 @@ const MeterReading: React.FC = () => {
             meterNumber: reading.meterNumber,
             meterType: reading.meterType,
             propertyId: reading.propertyId,
-            readingValue: reading.readingValue,
-            readingDate: reading.readingDate.slice(0, 16),
+            rawValue: reading.rawValue,
+            readingDate: reading.readingDate.slice(0, 19),
             readingType: reading.readingType,
           }
         }));
@@ -139,8 +138,8 @@ const MeterReading: React.FC = () => {
             meterId: '',
             meterNumber: '',
             propertyId: '',
-            readingValue: 0,
-            readingDate: new Date().toISOString().slice(0, 16),
+            rawValue: 0,
+            readingDate: new Date().toISOString().slice(0, 19),
             readingType: 'manual',
           }
         }));
@@ -235,10 +234,23 @@ const MeterReading: React.FC = () => {
           return;
         }
       }
+
+      // 特殊处理抄表日期，自动追加秒数（datetime-local只支持到分钟）
+      if (parent === 'meterReading' && child === 'readingDate' && value) {
+        const dateWithSeconds = value.length === 16 ? value + ':00' : value;
+        setFormData(prev => ({
+          ...prev,
+          meterReading: {
+            ...prev.meterReading,
+            readingDate: dateWithSeconds
+          }
+        }));
+        return;
+      }
       
       // 根据字段类型转换值
       let parsedValue: any = value;
-      if (type === 'number' || child === 'readingValue' || child === 'baudRate' || child === 'slaveId' || child === 'monthDay' || child === 'weekDay') {
+      if (type === 'number' || child === 'rawValue' || child === 'baudRate' || child === 'slaveId' || child === 'monthDay' || child === 'weekDay') {
         parsedValue = value ? Number(value) : '';
       } else if (child === 'useLastDay' || child === 'active') {
         parsedValue = checked;

@@ -1,4 +1,6 @@
-const { ipcMain } = require('electron');
+const { ipcMain, dialog } = require('electron');
+const fs = require('fs');
+const path = require('path');
 const { getDatabase } = require('./database');
 const meterService = require('./meterService');
 
@@ -33,7 +35,7 @@ const TABLE_COLUMNS = {
   maintenance_records: ['id', 'equipment_id', 'property_id', 'description', 'date', 'cost', 'status', 'created_at', 'updated_at'],
   contract_templates: ['id', 'name', 'content', 'created_at', 'updated_at'],
   smart_meters: ['id', 'meter_number', 'meter_type', 'property_id', 'protocol', 'port', 'ip_address', 'device_address', 'baud_rate', 'slave_id', 'status', 'last_reading', 'created_at', 'updated_at'],
-  meter_readings: ['id', 'meter_id', 'meter_number', 'meter_type', 'property_id', 'reading_value', 'raw_value', 'raw_data', 'reading_date', 'reading_type', 'rule_id', 'created_at', 'updated_at'],
+  meter_readings: ['id', 'meter_id', 'meter_number', 'meter_type', 'property_id', 'raw_value', 'raw_data', 'reading_date', 'reading_type', 'rule_id', 'created_at', 'updated_at'],
   meter_reading_rules: ['id', 'meter_id', 'property_id', 'meter_type', 'frequency', 'month_day', 'week_day', 'active', 'created_at', 'updated_at'],
   settings: ['key', 'value'],
   fee_settings: ['id', 'name', 'type', 'rate', 'fixed_amount', 'calculation_type', 'created_at', 'updated_at'],
@@ -78,7 +80,48 @@ const transformDataKeys = (data, toSnake = true) => {
 };
 
 function registerIpcHandlers() {
-  const db = getDatabase();
+  // 先注册不依赖数据库的 handler
+  ipcMain.handle('app:getVersion', () => {
+    const { app } = require('electron');
+    return app.getVersion();
+  });
+  // 先注册不依赖数据库的 handler（表具通信）
+  ipcMain.handle('meter:read', async (event, options) => {
+    try {
+      console.log('[IPC] 读取表具:', options);
+      const result = await meterService.readMeter(options);
+      return result;
+    } catch (error) {
+      console.error('[IPC] 读取表具失败:', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('meter:checkConnection', async (event, options) => {
+    try {
+      const result = await meterService.checkConnection(options.host, options.port, options.timeout);
+      return result;
+    } catch (error) {
+      return { success: false, connected: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('meter:warmup', async (event, host, port) => {
+    try {
+      await meterService.warmupConnection(host, port);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+
+  // 然后注册数据库相关的 handler
+  let db = null;
+  try {
+    db = getDatabase();
+  } catch (e) {
+    console.error('[IPC] Failed to get database, some handlers will not work:', e.message);
+  }
 
   ipcMain.handle('db:isQuitting', () => {
     return isQuitting;
@@ -89,6 +132,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:getAll', (event, table) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const stmt = db.prepare(`SELECT * FROM ${table}`);
       return { success: true, data: stmt.all() };
@@ -98,6 +142,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:getById', (event, table, id) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const stmt = db.prepare(`SELECT * FROM ${table} WHERE id = ?`);
       return { success: true, data: stmt.get(id) };
@@ -107,6 +152,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:insert', (event, table, data) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const columns = Object.keys(data).join(', ');
       const placeholders = Object.keys(data).map(() => '?').join(', ');
@@ -120,6 +166,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:update', (event, table, id, data) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const setClause = Object.keys(data).map(key => `${key} = ?`).join(', ');
       const values = [...Object.values(data), id];
@@ -132,6 +179,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:delete', (event, table, id) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const stmt = db.prepare(`DELETE FROM ${table} WHERE id = ?`);
       stmt.run(id);
@@ -142,6 +190,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:clear', (event, table) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       db.exec(`DELETE FROM ${table}`);
       return { success: true };
@@ -151,19 +200,20 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:bulkInsert', (event, table, items) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       if (items.length === 0) return { success: true };
-      
+
       const columns = Object.keys(items[0]).join(', ');
       const placeholders = Object.keys(items[0]).map(() => '?').join(', ');
       const stmt = db.prepare(`INSERT INTO ${table} (${columns}) VALUES (${placeholders})`);
-      
+
       const insertMany = db.transaction((items) => {
         for (const item of items) {
           stmt.run(...Object.values(item));
         }
       });
-      
+
       insertMany(items);
       return { success: true };
     } catch (error) {
@@ -172,6 +222,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:execute', (event, sql, params) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const stmt = db.prepare(sql);
       if (params) {
@@ -186,6 +237,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:query', (event, sql, params) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const stmt = db.prepare(sql);
       if (params) {
@@ -198,6 +250,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:getSetting', (event, key) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const stmt = db.prepare('SELECT value FROM settings WHERE key = ?');
       const result = stmt.get(key);
@@ -208,6 +261,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:setSetting', (event, key, value) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const stmt = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
       stmt.run(key, value);
@@ -218,6 +272,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:exportAll', async () => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       const tables = [
         'users', 'properties', 'tenants', 'landlords', 'contracts',
@@ -233,6 +288,26 @@ function registerIpcHandlers() {
         data[table] = stmt.all();
       }
       
+      const parseJsonFields = (item) => {
+        if (!item || typeof item !== 'object') return item;
+        for (const field of JSON_FIELDS) {
+          if (item[field] && typeof item[field] === 'string') {
+            try {
+              item[field] = JSON.parse(item[field]);
+            } catch (e) {
+              console.warn(`Failed to parse JSON field ${field}:`, item[field]);
+            }
+          }
+        }
+        return item;
+      };
+      
+      for (const table of tables) {
+        if (Array.isArray(data[table])) {
+          data[table] = data[table].map(parseJsonFields);
+        }
+      }
+      
       console.log('[IPC] Raw data from DB:', JSON.stringify(data.users, null, 2));
       const transformedData = transformDataKeys(data, false);
       console.log('[IPC] Transformed data:', JSON.stringify(transformedData.users, null, 2));
@@ -245,6 +320,7 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('db:importAll', async (event, data) => {
+    if (!db) return { success: false, error: '数据库未初始化' };
     try {
       console.log('[IPC] Import called with data:', JSON.stringify(data.users, null, 2));
       const transformedData = transformDataKeys(data, true);
@@ -306,30 +382,77 @@ function registerIpcHandlers() {
     }
   });
 
-  // 智能表具通信接口
-  ipcMain.handle('meter:read', async (event, options) => {
+  ipcMain.handle('meter:closeAll', async () => {
+    meterService.closeAllConnections();
+    return { success: true };
+  });
+
+  // 自动备份API
+  ipcMain.handle('backup:selectDirectory', async () => {
     try {
-      console.log('[IPC] 读取表具:', options);
-      const result = await meterService.readMeter(options);
-      return result;
+      const result = await dialog.showOpenDialog({
+        title: '选择备份目录',
+        properties: ['openDirectory', 'createDirectory']
+      });
+      if (result.canceled || result.filePaths.length === 0) {
+        return { success: false, canceled: true };
+      }
+      return { success: true, directory: result.filePaths[0] };
     } catch (error) {
-      console.error('[IPC] 读取表具失败:', error);
+      console.error('[Backup] selectDirectory error:', error);
       return { success: false, error: error.message };
     }
   });
 
-  ipcMain.handle('meter:checkConnection', async (event, options) => {
+  ipcMain.handle('backup:writeFile', async (event, directory, filename, content) => {
     try {
-      const result = await meterService.checkConnection(options.host, options.port, options.timeout);
-      return result;
+      if (!fs.existsSync(directory)) {
+        fs.mkdirSync(directory, { recursive: true });
+      }
+      const filePath = path.join(directory, filename);
+      fs.writeFileSync(filePath, content, 'utf-8');
+      return { success: true, filePath };
     } catch (error) {
-      return { success: false, connected: false, error: error.message };
+      console.error('[Backup] writeFile error:', error);
+      return { success: false, error: error.message };
     }
   });
 
-  ipcMain.handle('meter:closeAll', async () => {
-    meterService.closeAllConnections();
-    return { success: true };
+  ipcMain.handle('backup:listFiles', async (event, directory) => {
+    try {
+      if (!directory || !fs.existsSync(directory)) {
+        return { success: true, files: [] };
+      }
+      const files = fs.readdirSync(directory)
+        .filter(f => f.startsWith('rental-backup') && f.endsWith('.json'))
+        .map(f => {
+          const filePath = path.join(directory, f);
+          const stat = fs.statSync(filePath);
+          return {
+            filename: f,
+            filePath: filePath,
+            size: stat.size,
+            mtime: stat.mtime.toISOString()
+          };
+        })
+        .sort((a, b) => new Date(b.mtime) - new Date(a.mtime));
+      return { success: true, files };
+    } catch (error) {
+      console.error('[Backup] listFiles error:', error);
+      return { success: false, error: error.message, files: [] };
+    }
+  });
+
+  ipcMain.handle('backup:deleteFile', async (event, filePath) => {
+    try {
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+      return { success: true };
+    } catch (error) {
+      console.error('[Backup] deleteFile error:', error);
+      return { success: false, error: error.message };
+    }
   });
 }
 

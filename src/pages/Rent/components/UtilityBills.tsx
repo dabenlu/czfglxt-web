@@ -122,14 +122,19 @@ const UtilityBills: React.FC<UtilityBillsProps> = ({
           <div className="flex space-x-2">
             <button
               onClick={() => {
-                // 执行查询逻辑
+                // 执行查询逻辑 - 按账单日期降序排序（最新日期在前）
+                const getBillDate = (bill: any) => bill.billDate || bill.issueDate || '';
                 const filtered = utilityBills.filter(bill => {
                   if (formData.filter.propertyId && bill.propertyId !== formData.filter.propertyId) return false;
                   if (formData.filter.tenantId && bill.tenantId !== formData.filter.tenantId) return false;
                   if (formData.filter.startDate && bill.startDate < formData.filter.startDate) return false;
                   if (formData.filter.endDate && bill.endDate > formData.filter.endDate) return false;
                   return true;
-                }).sort((a, b) => b.startDate ? b.startDate.localeCompare(a.startDate || '') : -1);
+                }).sort((a, b) => {
+                  const dateA = getBillDate(a);
+                  const dateB = getBillDate(b);
+                  return dateB.localeCompare(dateA);
+                });
                 setFilteredUtilityBills(filtered);
               }}
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
@@ -205,6 +210,9 @@ const UtilityBills: React.FC<UtilityBillsProps> = ({
                   序号
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  账单日期
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   租户
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -229,9 +237,6 @@ const UtilityBills: React.FC<UtilityBillsProps> = ({
               总金额
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              账单日期
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               支付日期
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -250,6 +255,9 @@ const UtilityBills: React.FC<UtilityBillsProps> = ({
                   <tr key={bill.id}>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {index + 1}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {(bill as any).billDate || (bill as any).issueDate || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                       {tenant?.name || '未分配'}
@@ -274,9 +282,6 @@ const UtilityBills: React.FC<UtilityBillsProps> = ({
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
               ¥{bill.totalAmount}
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {(bill as any).billDate || (bill as any).issueDate || '-'}
             </td>
             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
               {bill.paymentDate || '-'}

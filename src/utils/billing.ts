@@ -50,7 +50,7 @@ export const calculateUtilitiesForMonth = (propertyId: string, month: string): {
     if (monthReadings.length >= 2) {
       const firstReading = monthReadings[0];
       const lastReading = monthReadings[monthReadings.length - 1];
-      const usage = lastReading.readingValue - firstReading.readingValue;
+      const usage = (lastReading.rawValue - firstReading.rawValue) * 0.01;
       
       if (usage > 0) {
         if (firstReading.meterType === 'electricity') {

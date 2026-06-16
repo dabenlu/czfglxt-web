@@ -109,7 +109,8 @@ class Scheduler {
           meterNumber: meter.meterNumber,
           meterType: meter.meterType,
           propertyId: meter.propertyId,
-          readingValue: result.value,
+          rawValue: result.rawValue,
+          rawData: result.rawData,
           readingDate: result.timestamp, // 精确到秒
           readingType: 'auto' as 'auto' | 'manual',
           ruleId: rule.id

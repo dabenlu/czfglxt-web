@@ -42,12 +42,6 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
       <div className="mb-4">
         <nav className="flex flex-wrap gap-2 mb-4">
           <button
-            onClick={() => handleTabChange('manual')}
-            className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'manual' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
-          >
-            人工抄表
-          </button>
-          <button
             onClick={() => handleTabChange('reading')}
             className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'reading' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
           >
@@ -69,20 +63,26 @@ const SmartMeterManager: React.FC<SmartMeterManagerProps> = ({
               水表管理
             </button>
           )}
-          {featureFlags.autoMeterReading && (
-            <button
-              onClick={() => handleTabChange('rules')}
-              className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'rules' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
-            >
-              自动抄表
-            </button>
-          )}
+          <button
+            onClick={() => handleTabChange('manual')}
+            className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'manual' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+          >
+            人工抄表
+          </button>
           {featureFlags.remoteMeterReading && (
             <button
               onClick={() => handleTabChange('remote')}
               className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'remote' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
             >
               远程抄表
+            </button>
+          )}
+          {featureFlags.autoMeterReading && (
+            <button
+              onClick={() => handleTabChange('rules')}
+              className={`px-4 py-2 border-b-2 font-medium text-sm ${activeSmartMeterTab === 'rules' ? 'border-blue-900 text-blue-900 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+            >
+              自动抄表
             </button>
           )}
         </nav>

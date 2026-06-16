@@ -121,14 +121,19 @@ const RentReceipts: React.FC<RentReceiptsProps> = ({
           <div className="flex space-x-2">
             <button
               onClick={() => {
-                // 执行查询逻辑
+                // 执行查询逻辑 - 按账单日期降序排序（最新日期在前）
+                const getBillDate = (receipt: any) => receipt.billDate || receipt.issueDate || '';
                 const filtered = rentReceipts.filter(receipt => {
                   if (formData.filter.propertyId && receipt.propertyId !== formData.filter.propertyId) return false;
                   if (formData.filter.tenantId && receipt.tenantId !== formData.filter.tenantId) return false;
                   if (formData.filter.startDate && receipt.issueDate < formData.filter.startDate) return false;
                   if (formData.filter.endDate && receipt.issueDate > formData.filter.endDate) return false;
                   return true;
-                }).sort((a, b) => b.issueDate ? b.issueDate.localeCompare(a.issueDate || '') : -1);
+                }).sort((a, b) => {
+                  const dateA = getBillDate(a);
+                  const dateB = getBillDate(b);
+                  return dateB.localeCompare(dateA);
+                });
                 setFilteredReceipts(filtered);
               }}
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
@@ -205,6 +210,9 @@ const RentReceipts: React.FC<RentReceiptsProps> = ({
                   序号
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  账单日期
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   费用期间
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -234,9 +242,6 @@ const RentReceipts: React.FC<RentReceiptsProps> = ({
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   合计
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              账单日期
-            </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               支付日期
             </th>
@@ -256,6 +261,9 @@ const RentReceipts: React.FC<RentReceiptsProps> = ({
                   <tr key={receipt.id}>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {index + 1}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {(receipt as any).billDate || receipt.issueDate || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                       {getDisplayPeriod((receipt as any).startDate, (receipt as any).endDate, (receipt as any).periodType || 'monthly', (receipt as any).period || receipt.month)}
@@ -286,9 +294,6 @@ const RentReceipts: React.FC<RentReceiptsProps> = ({
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-900">
               ¥{receipt.totalAmount}
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {(receipt as any).billDate || receipt.issueDate || '-'}
             </td>
             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
               {receipt.paymentDate || '-'}

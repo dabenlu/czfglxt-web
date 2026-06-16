@@ -19,14 +19,20 @@ import BackupRestore from './pages/BackupRestore';
 import Layout from './components/Layout';
 
 const App: React.FC = () => {
-  const { isAuthenticated, isActivated } = useAuthStore();
+  const { isAuthenticated, isActivated, initActivatedStatus } = useAuthStore();
   const { isInitialized } = useDatabaseInit();
-  
+
   useDatabaseSync();
+
+  // 数据库初始化完成后，恢复激活状态
+  useEffect(() => {
+    if (isInitialized) {
+      initActivatedStatus();
+    }
+  }, [isInitialized, initActivatedStatus]);
 
   useEffect(() => {
     scheduler.start();
-    
     return () => {
       scheduler.stop();
     };

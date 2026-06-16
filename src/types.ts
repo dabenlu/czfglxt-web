@@ -72,7 +72,7 @@ export interface Contract {
   id: string;
   propertyId: string;
   tenantId: string;
-  landlordId: string; // 房东ID
+  landlordId: string;
   contractNumber: string;
   templateId?: string;
   startDate: string;
@@ -84,16 +84,15 @@ export interface Contract {
   terms: string;
   initialWaterMeter: number;
   initialElectricityMeter: number;
-  facilities?: string[]; // 设施设备
-  // 账单生成相关字段
-  billGenerationDay?: number; // 每月生成账单的日期
-  billPaymentDueDay?: number; // 账单支付截止日期
-  includedUtilities?: string[]; // 包含在租金中的 utilities
-  waterRate?: number; // 水费费率（如果与全局设置不同）
-  electricityRate?: number; // 电费费率（如果与全局设置不同）
-  internetAmount?: number; // 网络费（如果与全局设置不同）
-  sanitationAmount?: number; // 卫生费（如果与全局设置不同）
-  propertyFeeAmount?: number; // 物业费（如果与全局设置不同）
+  facilities?: string[];
+  billGenerationDay?: number;
+  billPaymentDueDay?: number;
+  includedUtilities?: string[];
+  waterRate?: number;
+  electricityRate?: number;
+  internetAmount?: number;
+  sanitationAmount?: number;
+  propertyFeeAmount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -169,7 +168,7 @@ export interface User {
   updatedAt: string;
 }
 
-// 新用户输入类型（不包含自动生成字段）
+// 新用户输入类型
 export interface NewUserInput {
   username: string;
   password: string;
@@ -184,17 +183,16 @@ export interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   users: User[];
-  // 软件激活状态
   isActivated: boolean;
   activate: (registrationCode: string) => Promise<boolean>;
   setIsActivated: (activated: boolean) => void;
+  initActivatedStatus: () => Promise<void>;
   login: (username: string, password: string) => boolean;
   logout: () => void;
   addUser: (user: NewUserInput) => void;
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => boolean;
   setUsers: (users: User[]) => void;
-  // 权限检查方法
   hasPermission: (permission: string) => boolean;
   getUserPermissions: () => string[];
   isAdmin: () => boolean;
@@ -205,17 +203,18 @@ export interface AuthState {
 // 智能水电表类型
 export interface SmartMeter {
   id: string;
-  meterNumber: string; // 表号
-  meterType: 'water' | 'electricity'; // 表类型：水表或电表
-  propertyId: string; // 绑定的房号
-  protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet' | 'delixi'; // 协议类型
-  port?: string; // 端口号（TCP）或串口地址（RTU）
-  baudRate?: number; // 波特率
-  slaveId?: number; // 从站地址
-  ipAddress?: string; // IP地址（用于网络协议）
-  deviceAddress?: string; // 设备地址
-  status: 'online' | 'offline' | 'error'; // 在线状态
-  lastCheckTime?: string; // 最后检测时间
+  meterNumber: string;
+  meterType: 'water' | 'electricity';
+  propertyId: string;
+  protocol: 'modbus-rtu' | 'modbus-tcp' | 'dlms' | 'mbus' | 'bacnet' | 'delixi';
+  port?: string;
+  baudRate?: number;
+  slaveId?: number;
+  ipAddress?: string;
+  deviceAddress?: string;
+  status: 'online' | 'offline' | 'error';
+  lastCheckTime?: string;
+  lastReading?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -223,33 +222,32 @@ export interface SmartMeter {
 // 抄表规则类型
 export interface MeterReadingRule {
   id: string;
-  name: string; // 规则名称
-  meterId?: string; // 表具ID（可选，与propertyId二选一）
-  propertyId?: string; // 房号ID（可选，与meterId二选一）
-  meterType: 'water' | 'electricity'; // 表类型
-  readingTime: string; // 抄表时间（HH:MM:SS）
-  cycle: 'daily' | 'weekly' | 'monthly'; // 抄表周期
-  weekDay?: number; // 周几（1-7，用于weekly周期）
-  monthDay?: number; // 每月几日（1-31，用于monthly周期）
-  useLastDay?: boolean; // 是否使用每月最后一天（用于monthly周期）
-  active: boolean; // 是否启用
+  name: string;
+  meterId?: string;
+  propertyId?: string;
+  meterType: 'water' | 'electricity';
+  readingTime: string;
+  cycle: 'daily' | 'weekly' | 'monthly';
+  weekDay?: number;
+  monthDay?: number;
+  useLastDay?: boolean;
+  active: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 // 抄表记录类型
 export interface MeterReading {
-  id: string; // 表具ID
-  meterId: string; // 表号
-  meterNumber: string; // 表号
-  meterType: 'water' | 'electricity'; // 表类型
-  propertyId: string; // 绑定的房号
-  readingValue: number; // 抄表值
-  rawValue?: number; // 原始返回值
-  rawData?: string; // 原始通信数据
-  readingDate: string; // 抄表日期（精确到秒）
-  readingType: 'auto' | 'manual' | 'remote'; // 抄表类型：自动、手动或远程
-  ruleId?: string; // 关联的抄表规则ID
+  id: string;
+  meterId: string;
+  meterNumber: string;
+  meterType: 'water' | 'electricity';
+  propertyId: string;
+  rawValue: number;
+  rawData?: string;
+  readingDate: string;
+  readingType: 'auto' | 'manual' | 'remote';
+  ruleId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -260,17 +258,19 @@ export interface Landlord {
   name: string;
   phone: string;
   idCard: string;
+  bankName?: string;
+  bankAccount?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-
-
-// 合同模板类型
+// 合同模板类型 - 新增时间戳字段
 export interface ContractTemplate {
   id: string;
   name: string;
   content: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // 费用设置类型
@@ -316,13 +316,107 @@ export interface AppState {
   feeSettings: FeeSetting[];
   billGenerationRules: BillGenerationRule[];
   activeSmartMeterTab: string;
-  // 检查合同到期并生成草稿
+  meterOrder: string[];
+
+  addProperty: (property: Omit<Property, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateProperty: (id: string, property: Partial<Property>) => void;
+  deleteProperty: (id: string) => void;
+  setProperties: (properties: Property[]) => void;
+
+  addTenant: (tenant: Omit<Tenant, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateTenant: (id: string, tenant: Partial<Tenant>) => void;
+  deleteTenant: (id: string) => void;
+  setTenants: (tenants: Tenant[]) => void;
+
+  addContract: (contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateContract: (id: string, contract: Partial<Contract>) => void;
+  deleteContract: (id: string) => void;
+  setContracts: (contracts: Contract[]) => void;
+
+  addRentRecord: (record: Omit<RentRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateRentRecord: (id: string, record: Partial<RentRecord>) => void;
+  deleteRentRecord: (id: string) => void;
+  setRentRecords: (records: RentRecord[]) => void;
+
+  addEquipment: (equipment: Omit<Equipment, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateEquipment: (id: string, equipment: Partial<Equipment>) => void;
+  deleteEquipment: (id: string) => void;
+  setEquipment: (equipment: Equipment[]) => void;
+
+  addMaintenanceRecord: (record: Omit<MaintenanceRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateMaintenanceRecord: (id: string, record: Partial<MaintenanceRecord>) => void;
+  deleteMaintenanceRecord: (id: string) => void;
+  setMaintenanceRecords: (records: MaintenanceRecord[]) => void;
+
+  addUtilityBill: (bill: Omit<UtilityBill, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateUtilityBill: (id: string, bill: Partial<UtilityBill>) => void;
+  deleteUtilityBill: (id: string) => void;
+  setUtilityBills: (bills: UtilityBill[]) => void;
+
+  addRentReceipt: (receipt: Omit<RentReceipt, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateRentReceipt: (id: string, receipt: Partial<RentReceipt>) => void;
+  deleteRentReceipt: (id: string) => void;
+  setRentReceipts: (receipts: RentReceipt[]) => void;
+
+  addContractTemplate: (template: Omit<ContractTemplate, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateContractTemplate: (id: string, template: Partial<ContractTemplate>) => void;
+  deleteContractTemplate: (id: string) => void;
+  setContractTemplates: (templates: ContractTemplate[]) => void;
+
+  addSmartMeter: (meter: Omit<SmartMeter, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateSmartMeter: (id: string, meter: Partial<SmartMeter>) => void;
+  deleteSmartMeter: (id: string) => void;
+  setSmartMeters: (meters: SmartMeter[]) => void;
+
+  addMeterReading: (reading: Omit<MeterReading, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateMeterReading: (id: string, reading: Partial<MeterReading>) => void;
+  deleteMeterReading: (id: string) => void;
+  setMeterReadings: (readings: MeterReading[]) => void;
+
+  addMeterReadingRule: (rule: Omit<MeterReadingRule, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateMeterReadingRule: (id: string, rule: Partial<MeterReadingRule>) => void;
+  deleteMeterReadingRule: (id: string) => void;
+  setMeterReadingRules: (rules: MeterReadingRule[]) => void;
+
+  addLandlord: (landlord: Omit<Landlord, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateLandlord: (id: string, landlord: Partial<Landlord>) => void;
+  deleteLandlord: (id: string) => void;
+  setLandlords: (landlords: Landlord[]) => void;
+
+  addFeeSetting: (setting: Omit<FeeSetting, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateFeeSetting: (id: string, setting: Partial<FeeSetting>) => void;
+  deleteFeeSetting: (id: string) => void;
+  setFeeSettings: (settings: FeeSetting[]) => void;
+
+  addBillGenerationRule: (rule: Omit<BillGenerationRule, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  updateBillGenerationRule: (id: string, rule: Partial<BillGenerationRule>) => void;
+  deleteBillGenerationRule: (id: string) => void;
+  setBillGenerationRules: (rules: BillGenerationRule[]) => void;
+
+  setActiveSmartMeterTab: (tab: string) => void;
+  setMeterOrder: (order: string[]) => void;
+
   checkContractExpiration: () => void;
-  // 表具状态管理方法
   initializeMeterStatusChecks: () => void;
   updateMeterStatus: (meterId: string) => Promise<any>;
-  // 数据清理方法
   cleanupOldMeterReadings: (monthsToKeep?: number) => void;
-  // 自动生成账单方法
   generateRentReceipts: () => void;
+}
+
+// 抄表结果类型
+export interface MeterReadingResult {
+  value: number;
+  timestamp: string;
+  success: boolean;
+  error?: string;
+  rawValue?: number;
+  rawData?: string;
+  waterM3?: number;
+}
+
+// 表具状态检测结果类型
+export interface MeterStatusResult {
+  status: 'online' | 'offline' | 'error';
+  timestamp: string;
+  message?: string;
 }

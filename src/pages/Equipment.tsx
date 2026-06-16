@@ -81,7 +81,7 @@ const Equipment: React.FC = () => {
       meterNumber: '',
       meterType: 'water' as 'water' | 'electricity',
       propertyId: '',
-      readingValue: 0,
+      rawValue: 0,
       readingDate: new Date().toISOString().slice(0, 16),
       readingType: 'manual' as 'auto' | 'manual' | 'remote',
     },
@@ -150,7 +150,7 @@ const Equipment: React.FC = () => {
             meterNumber: item.meterNumber,
             meterType: item.meterType,
             propertyId: item.propertyId,
-            readingValue: item.readingValue,
+            rawValue: item.rawValue,
             readingDate: item.readingDate,
             readingType: item.readingType,
           },
@@ -221,7 +221,7 @@ const Equipment: React.FC = () => {
             meterNumber: '',
             meterType: 'water' as 'water' | 'electricity',
             propertyId: '',
-            readingValue: 0,
+            rawValue: 0,
             readingDate: new Date().toISOString().slice(0, 16),
             readingType: 'manual' as 'auto' | 'manual' | 'remote',
           },
@@ -284,7 +284,7 @@ const Equipment: React.FC = () => {
           ...prev,
           meterReading: {
             ...prev.meterReading,
-            [fieldName]: fieldName === 'readingValue' ? parseFloat(value) : value
+            [fieldName]: fieldName === 'rawValue' ? parseFloat(value) : value
           },
         }));
       }

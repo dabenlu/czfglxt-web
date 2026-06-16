@@ -3,6 +3,20 @@ const cors = require('cors');
 const Database = require('better-sqlite3');
 const path = require('path');
 const os = require('os');
+const fs = require('fs');
+
+// 读取 package.json 获取版本号
+let APP_VERSION = '1.2.0';
+try {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf-8'));
+  APP_VERSION = pkg.version;
+} catch (e) {
+  try {
+    APP_VERSION = require('electron').app.getVersion();
+  } catch (err) {
+    // 保持默认值
+  }
+}
 
 class APIServer {
   constructor(dbPath) {
@@ -28,7 +42,7 @@ class APIServer {
     this.app.get('/api/status', (req, res) => {
       res.json({
         status: 'ok',
-        version: '1.1.0',
+        version: APP_VERSION,
         timestamp: new Date().toISOString()
       });
     });

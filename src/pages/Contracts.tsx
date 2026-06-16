@@ -197,8 +197,8 @@ const Contracts: React.FC = () => {
         paymentCycle: contract.paymentCycle,
         status: contract.status,
         terms: contract.terms,
-        initialWaterMeter: contract.initialWaterMeter || (propertyWaterReadings.length > 0 ? propertyWaterReadings[0].readingValue : 0),
-        initialElectricityMeter: contract.initialElectricityMeter || (propertyElectricityReadings.length > 0 ? propertyElectricityReadings[0].readingValue : 0),
+        initialWaterMeter: contract.initialWaterMeter || (propertyWaterReadings.length > 0 ? propertyWaterReadings[0].rawValue * 0.01 : 0),
+        initialElectricityMeter: contract.initialElectricityMeter || (propertyElectricityReadings.length > 0 ? propertyElectricityReadings[0].rawValue * 0.01 : 0),
         facilities: contract.facilities || property?.facilities || [],
         // 账单生成相关字段
         billGenerationDay: contract.billGenerationDay || 1,
@@ -289,8 +289,8 @@ const Contracts: React.FC = () => {
         
         const property = properties.find(p => p.id === propertyId);
         
-        initialWaterMeter = propertyWaterReadings.length > 0 ? propertyWaterReadings[0].readingValue : 0;
-        initialElectricityMeter = propertyElectricityReadings.length > 0 ? propertyElectricityReadings[0].readingValue : 0;
+        initialWaterMeter = propertyWaterReadings.length > 0 ? propertyWaterReadings[0].rawValue * 0.01 : 0;
+        initialElectricityMeter = propertyElectricityReadings.length > 0 ? propertyElectricityReadings[0].rawValue * 0.01 : 0;
         facilities = property?.facilities || [];
       }
       
@@ -469,8 +469,8 @@ const Contracts: React.FC = () => {
         paymentCycle: contract.paymentCycle,
         status: '草稿', // 默认为草稿状态，用户可以手动改为有效
         terms: contract.terms,
-        initialWaterMeter: propertyWaterReadings.length > 0 ? propertyWaterReadings[0].readingValue : 0,
-        initialElectricityMeter: propertyElectricityReadings.length > 0 ? propertyElectricityReadings[0].readingValue : 0,
+        initialWaterMeter: propertyWaterReadings.length > 0 ? propertyWaterReadings[0].rawValue * 0.01 : 0,
+        initialElectricityMeter: propertyElectricityReadings.length > 0 ? propertyElectricityReadings[0].rawValue * 0.01 : 0,
         facilities: contract.facilities || property?.facilities || [],
         // 账单生成相关字段
         billGenerationDay: contract.billGenerationDay || 1,

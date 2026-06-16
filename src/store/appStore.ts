@@ -1,11 +1,8 @@
 import { create } from 'zustand';
-import { AppState, Property, Tenant, Equipment, RentRecord, MaintenanceRecord, Contract, UtilityBill, RentReceipt, ContractTemplate, SmartMeter, MeterReading, MeterReadingRule, Landlord, FeeSetting, BillGenerationRule } from '../types';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { AppState } from '../types';
 import meterStatusManager from '../utils/meterStatusManager';
-
-// 生成唯一 ID（时间戳 + 随机数）
-const generateId = (): string => {
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-};
+import { sqliteStorage } from './sqliteStorage';
 import {
   initialProperties,
   initialTenants,
@@ -24,105 +21,13 @@ import {
   initialBillGenerationRules
 } from './initialData';
 
-// 应用状态管理
-export const useAppStore = create<AppState & {
-  // 房源相关方法
-  addProperty: (property: Omit<Property, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateProperty: (id: string, property: Partial<Property>) => void;
-  deleteProperty: (id: string) => void;
-  
-  // 租户相关方法
-  addTenant: (tenant: Omit<Tenant, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateTenant: (id: string, tenant: Partial<Tenant>) => void;
-  deleteTenant: (id: string) => void;
-  
-  // 合同相关方法
-  addContract: (contract: Omit<Contract, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateContract: (id: string, contract: Partial<Contract>) => void;
-  deleteContract: (id: string) => void;
-  
-  // 租金记录相关方法
-  addRentRecord: (record: Omit<RentRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateRentRecord: (id: string, record: Partial<RentRecord>) => void;
-  deleteRentRecord: (id: string) => void;
-  
-  // 水电费账单相关方法
-  addUtilityBill: (bill: Omit<UtilityBill, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateUtilityBill: (id: string, bill: Partial<UtilityBill>) => void;
-  deleteUtilityBill: (id: string) => void;
-  
-  // 房租缴费单相关方法
-  addRentReceipt: (receipt: Omit<RentReceipt, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateRentReceipt: (id: string, receipt: Partial<RentReceipt>) => void;
-  deleteRentReceipt: (id: string) => void;
-  
-  // 设备相关方法
-  addEquipment: (equipment: Omit<Equipment, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateEquipment: (id: string, equipment: Partial<Equipment>) => void;
-  deleteEquipment: (id: string) => void;
-  
-  // 维护记录相关方法
-  addMaintenanceRecord: (record: Omit<MaintenanceRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateMaintenanceRecord: (id: string, record: Partial<MaintenanceRecord>) => void;
-  deleteMaintenanceRecord: (id: string) => void;
-  
-  // 合同模板相关方法
-  addContractTemplate: (template: Omit<ContractTemplate, 'id'>) => void;
-  updateContractTemplate: (id: string, template: Partial<ContractTemplate>) => void;
-  deleteContractTemplate: (id: string) => void;
-  
-  // 智能水电表相关方法
-  addSmartMeter: (meter: Omit<SmartMeter, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateSmartMeter: (id: string, meter: Partial<SmartMeter>) => void;
-  deleteSmartMeter: (id: string) => void;
-  
-  // 抄表记录相关方法
-  addMeterReading: (reading: Omit<MeterReading, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateMeterReading: (id: string, reading: Partial<MeterReading>) => void;
-  deleteMeterReading: (id: string) => void;
-  
-  // 抄表规则相关方法
-  addMeterReadingRule: (rule: Omit<MeterReadingRule, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateMeterReadingRule: (id: string, rule: Partial<MeterReadingRule>) => void;
-  deleteMeterReadingRule: (id: string) => void;
-  
-  // 数据设置方法
-  setProperties: (properties: Property[]) => void;
-  setTenants: (tenants: Tenant[]) => void;
-  setContracts: (contracts: Contract[]) => void;
-  setRentRecords: (records: RentRecord[]) => void;
-  setEquipment: (equipment: Equipment[]) => void;
-  setMaintenanceRecords: (records: MaintenanceRecord[]) => void;
-  setUtilityBills: (bills: UtilityBill[]) => void;
-  setRentReceipts: (receipts: RentReceipt[]) => void;
-  setContractTemplates: (templates: ContractTemplate[]) => void;
-  setSmartMeters: (meters: SmartMeter[]) => void;
-  setMeterReadings: (readings: MeterReading[]) => void;
-  setMeterReadingRules: (rules: MeterReadingRule[]) => void;
-  
-  // 房东相关方法
-  addLandlord: (landlord: Omit<Landlord, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateLandlord: (id: string, landlord: Partial<Landlord>) => void;
-  deleteLandlord: (id: string) => void;
-  setLandlords: (landlords: Landlord[]) => void;
-  
-  // 费用设置相关方法
-  addFeeSetting: (setting: Omit<FeeSetting, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateFeeSetting: (id: string, setting: Partial<FeeSetting>) => void;
-  deleteFeeSetting: (id: string) => void;
-  setFeeSettings: (settings: FeeSetting[]) => void;
-  
-  // 账单生成规则相关方法
-  addBillGenerationRule: (rule: Omit<BillGenerationRule, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateBillGenerationRule: (id: string, rule: Partial<BillGenerationRule>) => void;
-  deleteBillGenerationRule: (id: string) => void;
-  setBillGenerationRules: (rules: BillGenerationRule[]) => void;
-  
-  // 水电抄表页面 Tab 状态
-  activeSmartMeterTab: string;
-  setActiveSmartMeterTab: (tab: string) => void;
-}>(
-  (set, get) => ({
+const generateId = (): string => {
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+};
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
     properties: initialProperties,
     tenants: initialTenants,
     equipment: initialEquipment,
@@ -138,17 +43,17 @@ export const useAppStore = create<AppState & {
     landlords: initialLandlords,
     feeSettings: initialFeeSettings,
     billGenerationRules: initialBillGenerationRules,
-    activeSmartMeterTab: 'manual',
+    activeSmartMeterTab: 'reading',
+    meterOrder: [],
     
     setActiveSmartMeterTab: (tab: string) => set({ activeSmartMeterTab: tab }),
+    setMeterOrder: (order: string[]) => set({ meterOrder: order }),
     
-    // 初始化表具状态检测
     initializeMeterStatusChecks: () => {
       const smartMeters = get().smartMeters;
       meterStatusManager.startAllMetersStatusCheck(smartMeters);
     },
     
-    // 手动更新表具状态
     updateMeterStatus: async (meterId: string) => {
       const smartMeters = get().smartMeters;
       const meter = smartMeters.find(m => m.id === meterId);
@@ -156,7 +61,11 @@ export const useAppStore = create<AppState & {
         const statusResult = await meterStatusManager.checkMeterStatus(meter);
         set((state) => ({
           smartMeters: state.smartMeters.map((m) =>
-            m.id === meterId ? { ...m, status: statusResult.status, lastCheckTime: statusResult.timestamp } : m
+            m.id === meterId ? { 
+              ...m, 
+              status: statusResult.status,
+              lastCheckTime: new Date().toISOString()  // 更新最后检查时间
+            } : m
           ),
         }));
         return statusResult;
@@ -164,7 +73,6 @@ export const useAppStore = create<AppState & {
       return null;
     },
     
-    // 房源相关方法
     addProperty: (property) => set((state) => ({
       properties: [...state.properties, {
         ...property,
@@ -182,7 +90,6 @@ export const useAppStore = create<AppState & {
       properties: state.properties.filter((p) => p.id !== id),
     })),
     
-    // 租户相关方法
     addTenant: (tenant) => set((state) => ({
       tenants: [...state.tenants, {
         ...tenant,
@@ -200,7 +107,6 @@ export const useAppStore = create<AppState & {
       tenants: state.tenants.filter((t) => t.id !== id),
     })),
     
-    // 合同相关方法
     addContract: (contract) => set((state) => ({
       contracts: [...state.contracts, {
         ...contract,
@@ -218,7 +124,6 @@ export const useAppStore = create<AppState & {
       contracts: state.contracts.filter((c) => c.id !== id),
     })),
     
-    // 租金记录相关方法
     addRentRecord: (record) => set((state) => ({
       rentRecords: [...state.rentRecords, {
         ...record,
@@ -236,7 +141,6 @@ export const useAppStore = create<AppState & {
       rentRecords: state.rentRecords.filter((r) => r.id !== id),
     })),
     
-    // 水电费账单相关方法
     addUtilityBill: (bill) => set((state) => ({
       utilityBills: [...state.utilityBills, {
         ...bill,
@@ -254,7 +158,6 @@ export const useAppStore = create<AppState & {
       utilityBills: state.utilityBills.filter((b) => b.id !== id),
     })),
     
-    // 房租缴费单相关方法
     addRentReceipt: (receipt) => set((state) => ({
       rentReceipts: [...state.rentReceipts, {
         ...receipt,
@@ -272,7 +175,6 @@ export const useAppStore = create<AppState & {
       rentReceipts: state.rentReceipts.filter((r) => r.id !== id),
     })),
     
-    // 设备相关方法
     addEquipment: (equipment) => set((state) => ({
       equipment: [...state.equipment, {
         ...equipment,
@@ -290,7 +192,6 @@ export const useAppStore = create<AppState & {
       equipment: state.equipment.filter((e) => e.id !== id),
     })),
     
-    // 维护记录相关方法
     addMaintenanceRecord: (record) => set((state) => ({
       maintenanceRecords: [...state.maintenanceRecords, {
         ...record,
@@ -308,23 +209,23 @@ export const useAppStore = create<AppState & {
       maintenanceRecords: state.maintenanceRecords.filter((r) => r.id !== id),
     })),
     
-    // 合同模板相关方法
     addContractTemplate: (template) => set((state) => ({
       contractTemplates: [...state.contractTemplates, {
         ...template,
         id: generateId(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       }],
     })),
     updateContractTemplate: (id, template) => set((state) => ({
       contractTemplates: state.contractTemplates.map((t) =>
-        t.id === id ? { ...t, ...template } : t
+        t.id === id ? { ...t, ...template, updatedAt: new Date().toISOString() } : t
       ),
     })),
     deleteContractTemplate: (id) => set((state) => ({
       contractTemplates: state.contractTemplates.filter((t) => t.id !== id),
     })),
     
-    // 智能水电表相关方法
     addSmartMeter: (meter) => set((state) => ({
       smartMeters: [...state.smartMeters, {
         ...meter,
@@ -342,7 +243,6 @@ export const useAppStore = create<AppState & {
       smartMeters: state.smartMeters.filter((m) => m.id !== id),
     })),
     
-    // 抄表记录相关方法
     addMeterReading: (reading) => set((state) => ({
       meterReadings: [...state.meterReadings, {
         ...reading,
@@ -360,7 +260,6 @@ export const useAppStore = create<AppState & {
       meterReadings: state.meterReadings.filter((r) => r.id !== id),
     })),
     
-    // 抄表规则相关方法
     addMeterReadingRule: (rule) => set((state) => ({
       meterReadingRules: [...state.meterReadingRules, {
         ...rule,
@@ -378,7 +277,6 @@ export const useAppStore = create<AppState & {
       meterReadingRules: state.meterReadingRules.filter((r) => r.id !== id),
     })),
     
-    // 房东相关方法
     addLandlord: (landlord) => set((state) => ({
       landlords: [...state.landlords, {
         ...landlord,
@@ -396,7 +294,6 @@ export const useAppStore = create<AppState & {
       landlords: state.landlords.filter((l) => l.id !== id),
     })),
     
-    // 数据设置方法
     setProperties: (properties) => set({ properties }),
     setTenants: (tenants) => set({ tenants }),
     setContracts: (contracts) => set({ contracts }),
@@ -413,7 +310,6 @@ export const useAppStore = create<AppState & {
     setFeeSettings: (feeSettings) => set({ feeSettings }),
     setBillGenerationRules: (billGenerationRules) => set({ billGenerationRules }),
     
-    // 费用设置相关方法
     addFeeSetting: (setting) => set((state) => ({
       feeSettings: [...state.feeSettings, {
         ...setting,
@@ -431,7 +327,6 @@ export const useAppStore = create<AppState & {
       feeSettings: state.feeSettings.filter((s) => s.id !== id),
     })),
     
-    // 账单生成规则相关方法
     addBillGenerationRule: (rule) => set((state) => ({
       billGenerationRules: [...state.billGenerationRules, {
         ...rule,
@@ -449,7 +344,6 @@ export const useAppStore = create<AppState & {
       billGenerationRules: state.billGenerationRules.filter((r) => r.id !== id),
     })),
     
-    // 合同到期检查
     checkContractExpiration: () => {
       const { contracts, updateContract } = get();
       const now = new Date();
@@ -464,7 +358,6 @@ export const useAppStore = create<AppState & {
       });
     },
     
-    // 清理旧的抄表记录
     cleanupOldMeterReadings: (monthsToKeep = 12) => {
       const { meterReadings } = get();
       const cutoffDate = new Date();
@@ -478,7 +371,6 @@ export const useAppStore = create<AppState & {
       set({ meterReadings: recentReadings });
     },
     
-    // 生成租金账单
     generateRentReceipts: () => {
       const { contracts, rentReceipts, addRentReceipt, properties, tenants } = get();
       const now = new Date();
@@ -488,18 +380,15 @@ export const useAppStore = create<AppState & {
 
       contracts.forEach(contract => {
         if (contract.status === '有效') {
-          // 检查是否已生成当月账单
           const existingReceipt = rentReceipts.find(
             r => r.contractId === contract.id && r.month === receiptMonth
           );
           if (existingReceipt) {
-            return; // 已生成，跳过
+            return;
           }
 
           const property = properties.find(p => p.id === contract.propertyId);
           const tenant = tenants.find(t => t.id === contract.tenantId);
-
-          // 计算总金额
           const totalAmount = contract.monthlyRent || 0;
 
           addRentReceipt({
@@ -528,5 +417,10 @@ export const useAppStore = create<AppState & {
         }
       });
     },
-  })
-);
+  }),
+  {
+    name: 'app-storage',
+    storage: createJSONStorage(() => sqliteStorage),
+    partialize: (state) => state,
+  }
+));

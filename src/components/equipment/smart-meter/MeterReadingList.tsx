@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Trash2, Search, Download } from 'lucide-react';
 import { MeterReading, Property } from '../../../types';
 
@@ -22,9 +22,34 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
     startDate: '',
     endDate: ''
   });
-  const [filteredReadings, setFilteredReadings] = useState<MeterReading[]>(() => {
-    return [...meterReadings].sort((a, b) => new Date(b.readingDate).getTime() - new Date(a.readingDate).getTime());
+  const [appliedFilter, setAppliedFilter] = useState({
+    propertyId: '',
+    meterType: '',
+    readingType: '',
+    startDate: '',
+    endDate: ''
   });
+
+  // 根据 appliedFilter 和 meterReadings 实时计算 filteredReadings
+  // 关键点：meterReadings 变化时（如新增人工抄表、远程抄表成功）会自动重新筛选
+  const filteredReadings = useMemo(() => {
+    return [...meterReadings].filter(reading => {
+      if (appliedFilter.propertyId && reading.propertyId !== appliedFilter.propertyId) return false;
+      if (appliedFilter.meterType && reading.meterType !== appliedFilter.meterType) return false;
+      if (appliedFilter.readingType && reading.readingType !== appliedFilter.readingType) return false;
+      if (appliedFilter.startDate) {
+        const startOfDay = new Date(appliedFilter.startDate);
+        startOfDay.setHours(0, 0, 0, 0);
+        if (new Date(reading.readingDate) < startOfDay) return false;
+      }
+      if (appliedFilter.endDate) {
+        const endOfDay = new Date(appliedFilter.endDate);
+        endOfDay.setHours(23, 59, 59, 999);
+        if (new Date(reading.readingDate) > endOfDay) return false;
+      }
+      return true;
+    }).sort((a, b) => new Date(b.readingDate).getTime() - new Date(a.readingDate).getTime());
+  }, [meterReadings, appliedFilter]);
 
   const formatReadingDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -37,38 +62,98 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
 
+  const formatModbusData = (rawData: string | object | undefined): { hex: string; display: string } => {
+    if (!rawData) return { hex: '-', display: '-' };
+
+    try {
+      let dataStr = '';
+      if (typeof rawData === 'object') {
+        dataStr = JSON.stringify(rawData);
+      } else {
+        dataStr = String(rawData);
+      }
+
+      const hexMatch = dataStr.match(/[0-9A-Fa-f]{2,}/g);
+      if (hexMatch) {
+        const hex = hexMatch.map(h => h.toUpperCase()).join(' ');
+        return {
+          hex,
+          display: hex.length > 20 ? hex.substring(0, 20) + '...' : hex
+        };
+      }
+
+      const numMatch = dataStr.match(/\d+/g);
+      if (numMatch) {
+        const num = parseInt(numMatch[0], 10);
+        if (num > 0) {
+          const hexValue = num.toString(16).toUpperCase().padStart(4, '0');
+          const formattedHex = `${hexValue.substring(0, 2)} ${hexValue.substring(2)}`;
+          return {
+            hex: formattedHex,
+            display: formattedHex
+          };
+        }
+      }
+
+      return { hex: dataStr, display: dataStr.substring(0, 20) };
+    } catch {
+      return { hex: String(rawData), display: String(rawData).substring(0, 20) };
+    }
+  };
+
+  // 点击"查询"后应用筛选条件
   const handleSearch = () => {
-    const filtered = meterReadings.filter(reading => {
-      if (filter.propertyId && reading.propertyId !== filter.propertyId) return false;
-      if (filter.meterType && reading.meterType !== filter.meterType) return false;
-      if (filter.readingType && reading.readingType !== filter.readingType) return false;
-      if (filter.startDate && new Date(reading.readingDate) < new Date(filter.startDate)) return false;
-      if (filter.endDate && new Date(reading.readingDate) > new Date(filter.endDate)) return false;
-      return true;
-    }).sort((a, b) => new Date(b.readingDate).getTime() - new Date(a.readingDate).getTime());
-    setFilteredReadings(filtered);
+    setAppliedFilter({ ...filter });
+  };
+
+  // 重置筛选条件
+  const handleReset = () => {
+    const empty = {
+      propertyId: '',
+      meterType: '',
+      readingType: '',
+      startDate: '',
+      endDate: ''
+    };
+    setFilter(empty);
+    setAppliedFilter(empty);
+  };
+
+  // CSV 字段转义：包含逗号、引号、换行符的字段需要特殊处理
+  const escapeCSVField = (value: string | number | undefined | null): string => {
+    const str = String(value ?? '');
+    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
   };
 
   const handleExport = () => {
-    const headers = ['表编号', '类型', '房号', '抄表值', '原始值', '原始数据', '抄表日期', '抄表类型'];
+    const headers = ['表编号', '类型', '房号', '抄表数值', '原始数据', '抄表日期', '抄表类型'];
     const csvContent = [
       headers.join(','),
       ...filteredReadings.map(reading => {
         const property = properties.find(p => p.id === reading.propertyId);
+        const rawDataStr = typeof reading.rawData === 'object' && reading.rawData !== null
+          ? JSON.stringify(reading.rawData)
+          : (reading.rawData || '');
         return [
-          reading.meterNumber,
-          reading.meterType === 'water' ? '水表' : '电表',
-          property?.name || '未绑定',
-          reading.readingValue,
-          reading.rawValue || '',
-          reading.rawData || '',
-          formatReadingDate(reading.readingDate),
-          reading.readingType === 'auto' ? '自动' : reading.readingType === 'remote' ? '远程' : '人工'
+          escapeCSVField(reading.meterNumber),
+          escapeCSVField(reading.meterType === 'water' ? '水表' : '电表'),
+          escapeCSVField(property?.name || '未绑定'),
+          escapeCSVField(reading.rawValue !== undefined && reading.rawValue !== null
+            ? (reading.readingType === 'manual' ? Number(reading.rawValue.toFixed(2)) : Number((reading.rawValue * 0.01).toFixed(2)))
+            : ''),
+          escapeCSVField(rawDataStr),
+          escapeCSVField(formatReadingDate(reading.readingDate)),
+          escapeCSVField(reading.readingType === 'auto' ? '自动' : reading.readingType === 'remote' ? '远程' : '人工')
         ].join(',');
       })
     ].join('\n');
-    
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+    // 添加 BOM 头以解决 Excel 中文乱码问题
+    const BOM = '\uFEFF';
+    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -196,10 +281,7 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
                 房号
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                抄表值
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                原始值
+                抄表数值
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 原始数据
@@ -218,6 +300,7 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
           <tbody className="bg-white divide-y divide-gray-200">
             {filteredReadings.map((reading) => {
               const property = properties.find(p => p.id === reading.propertyId);
+              const modbusData = formatModbusData(reading.rawData);
               return (
                 <tr key={reading.id}>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
@@ -229,14 +312,15 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {property?.name || '未绑定'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {reading.readingValue}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-purple-700 bg-purple-50">
+                    {reading.rawValue !== undefined && reading.rawValue !== null
+                      ? (reading.readingType === 'manual' ? Number(reading.rawValue.toFixed(2)) : Number((reading.rawValue * 0.01).toFixed(2)))
+                      : '-'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {reading.rawValue || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {reading.rawData || '-'}
+                  <td className="px-6 py-4 text-sm text-gray-500 max-w-xs">
+                    <div className="truncate" title={reading.rawData ? (typeof reading.rawData === 'object' ? JSON.stringify(reading.rawData, null, 2) : reading.rawData) : undefined}>
+                      {reading.rawData ? (typeof reading.rawData === 'object' ? JSON.stringify(reading.rawData) : reading.rawData) : '-'}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {formatReadingDate(reading.readingDate)}
@@ -261,7 +345,7 @@ const MeterReadingList: React.FC<MeterReadingListProps> = ({
             })}
             {filteredReadings.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-6 py-8 text-center text-sm text-gray-500">
+                <td colSpan={8} className="px-6 py-8 text-center text-sm text-gray-500">
                   暂无抄表记录
                 </td>
               </tr>

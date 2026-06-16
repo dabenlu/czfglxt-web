@@ -34,8 +34,7 @@ interface FormData {
     meterNumber: string;
     meterType: 'water' | 'electricity';
     propertyId: string;
-    readingValue: number;
-    rawValue?: number;
+    rawValue: number;
     rawData?: string;
     readingDate: string;
     readingType: 'auto' | 'manual' | 'remote';
@@ -564,14 +563,14 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="meterReading.readingValue" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="meterReading.rawValue" className="block text-sm font-medium text-gray-700 mb-1">
                     抄表值
                   </label>
                   <input
                     type="number"
-                    id="meterReading.readingValue"
-                    name="meterReading.readingValue"
-                    value={formData.meterReading.readingValue}
+                    id="meterReading.rawValue"
+                    name="meterReading.rawValue"
+                    value={formData.meterReading.rawValue}
                     onChange={onChange}
                     step="0.01"
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -586,7 +585,7 @@ const EquipmentModal: React.FC<EquipmentModalProps> = ({
                     type="datetime-local"
                     id="meterReading.readingDate"
                     name="meterReading.readingDate"
-                    value={formData.meterReading.readingDate}
+                    value={formData.meterReading.readingDate.slice(0, 16)}
                     onChange={onChange}
                     className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required

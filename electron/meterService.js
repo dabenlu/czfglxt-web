@@ -1,9 +1,32 @@
 /**
  * 智能表具通信服务
  * 支持TAS-LAN-869网关的TCP/Modbus RTU通信
+ * 
+ * V1.0版本核心逻辑（已验证能正常工作）
  */
 
 const net = require('net');
+const fs = require('fs');
+const path = require('path');
+
+// 日志目录
+const logDir = path.join(require('os').homedir(), 'DBL出租房管理系统', 'logs');
+try {
+  if (!fs.existsSync(logDir)) {
+    fs.mkdirSync(logDir, { recursive: true });
+  }
+} catch (e) {}
+
+// 日志文件
+const logFile = path.join(logDir, 'meter-service.log');
+function debug(...args) {
+  const timestamp = new Date().toISOString();
+  const message = `[${timestamp}] ${args.map(a => typeof a === 'object' ? JSON.stringify(a) : a).join(' ')}`;
+  console.log(message);
+  try {
+    fs.appendFileSync(logFile, message + '\n');
+  } catch (e) {}
+}
 
 // 连接缓存
 const connections = new Map();
@@ -28,11 +51,6 @@ function calculateCRC16(buffer) {
 
 /**
  * 构建Modbus RTU读取帧
- * @param {number} slaveAddr - 从站地址
- * @param {number} funcCode - 功能码 (0x03或0x04)
- * @param {number} startAddr - 起始寄存器地址
- * @param {number} quantity - 寄存器数量
- * @returns {Buffer} Modbus RTU帧
  */
 function buildReadFrame(slaveAddr, funcCode, startAddr, quantity) {
   const frame = Buffer.alloc(8);
@@ -40,17 +58,15 @@ function buildReadFrame(slaveAddr, funcCode, startAddr, quantity) {
   frame.writeUInt8(funcCode, 1);
   frame.writeUInt16BE(startAddr, 2);
   frame.writeUInt16BE(quantity, 4);
-  
+
   const crc = calculateCRC16(frame.slice(0, 6));
   frame.writeUInt16LE(crc, 6);
-  
+
   return frame;
 }
 
 /**
  * 解析Modbus RTU响应
- * @param {Buffer} data - 响应数据
- * @returns {Object|null} 解析结果
  */
 function parseModbusResponse(data) {
   if (!data || data.length < 5) {
@@ -78,49 +94,15 @@ function parseModbusResponse(data) {
     };
   }
 
-  // 功能码03/04响应（读保持寄存器/读输入寄存器）
+  // 功能码03/04响应
   if (funcCode === 0x03 || funcCode === 0x04) {
-    const byteCount = data[2];
-    if (data.length < 3 + byteCount + 2) {
-      return null; // 数据不完整
-    }
-
-    const registerData = data.slice(3, 3 + byteCount);
-    
-    // 解析寄存器值（大端序）
-    const registers = [];
-    for (let i = 0; i < byteCount; i += 2) {
-      if (i + 1 < registerData.length) {
-        registers.push(registerData.readUInt16BE(i));
-      }
-    }
-
-    const result = {
-      success: true,
-      slaveAddr,
-      funcCode,
-      byteCount,
-      registers,
-      registerDataHex: registerData.toString('hex').toUpperCase().match(/.{1,2}/g).join(' ')
-    };
-
-    if (byteCount >= 4) {
-      const rawValue = registerData.readUInt32BE(0);
-      result.waterM3 = Math.round(rawValue * 0.01 * 100) / 100;
-      result.rawValue = rawValue;
-    }
-
-    return result;
-  }
-
-  if (funcCode === 0x04) {
     const byteCount = data[2];
     if (data.length < 3 + byteCount + 2) {
       return null;
     }
 
     const registerData = data.slice(3, 3 + byteCount);
-    
+
     const registers = [];
     for (let i = 0; i < byteCount; i += 2) {
       if (i + 1 < registerData.length) {
@@ -139,7 +121,8 @@ function parseModbusResponse(data) {
 
     if (byteCount >= 4) {
       const rawValue = registerData.readUInt32BE(0);
-      result.waterM3 = Math.round(rawValue * 0.01 * 100) / 100;
+      result.waterM3 = Number((rawValue * 0.01).toFixed(2));
+      result.electricKwh = Number((rawValue * 0.01).toFixed(2));
       result.rawValue = rawValue;
     }
 
@@ -150,20 +133,23 @@ function parseModbusResponse(data) {
 }
 
 /**
- * 获取或创建TCP连接
+ * 获取或创建TCP连接（V1.0版本逻辑）
  */
 async function getConnection(host, port, timeout = 5000) {
   const key = `${host}:${port}`;
-  
+
+  // 复用现有连接
   if (connections.has(key)) {
     const conn = connections.get(key);
     if (conn.connected) {
+      debug(`复用现有连接 ${key}`);
       return conn;
     }
     connections.delete(key);
   }
 
   return new Promise((resolve, reject) => {
+    debug(`创建新连接 ${key}...`);
     const socket = new net.Socket();
     const conn = {
       socket,
@@ -182,7 +168,7 @@ async function getConnection(host, port, timeout = 5000) {
       conn.connected = true;
       conn.lastActive = new Date();
       connections.set(key, conn);
-      console.log(`[MeterService] 已连接到 ${host}:${port}`);
+      debug(`已连接到 ${host}:${port}`);
       resolve(conn);
     });
 
@@ -196,7 +182,7 @@ async function getConnection(host, port, timeout = 5000) {
     socket.on('close', () => {
       conn.connected = false;
       connections.delete(key);
-      console.log(`[MeterService] 连接已关闭 ${host}:${port}`);
+      debug(`连接已关闭 ${host}:${port}`);
     });
 
     socket.setTimeout(30000);
@@ -209,7 +195,14 @@ async function getConnection(host, port, timeout = 5000) {
 }
 
 /**
- * 读取水表数据
+ * 读取表具数据（V1.0版本核心逻辑）
+ * 
+ * 根据对话记录，V1.0版本能正常读取水表和电表
+ * 核心特点：
+ * 1. 使用连接缓存复用TCP连接
+ * 2. 只发送Modbus RTU帧
+ * 3. 只用功能码0x03
+ * 4. 新连接建立后等待100ms让网关准备好
  */
 async function readMeter(options) {
   const {
@@ -221,6 +214,9 @@ async function readMeter(options) {
     timeout = 5000
   } = options;
 
+  debug('=== 开始读取表具 ===');
+  debug('配置:', { host, port, slaveId, startAddr, quantity, timeout });
+
   let conn = null;
   let timeoutId = null;
 
@@ -228,18 +224,21 @@ async function readMeter(options) {
     // 尝试建立连接
     try {
       conn = await getConnection(host, port, timeout);
+      // 关键：新连接建立后等待100ms让网关准备好
+      await new Promise(resolve => setTimeout(resolve, 100));
     } catch (connError) {
-      console.error(`[MeterService] 连接失败:`, connError.message);
+      debug(`连接失败:`, connError.message);
       return {
         success: false,
         error: connError.message || '连接失败'
       };
     }
 
-    // 构建Modbus读取帧
+    // 构建Modbus RTU读取帧
     const frame = buildReadFrame(slaveId, 0x03, startAddr, quantity);
-    
-    console.log(`[MeterService] 发送Modbus帧: ${frame.toString('hex').toUpperCase().match(/.{1,2}/g).join(' ')}`);
+    const frameHex = frame.toString('hex').toUpperCase().match(/.{1,2}/g).join(' ');
+
+    debug(`发送Modbus RTU帧: ${frameHex}`);
 
     // 创建读取Promise
     const readPromise = new Promise((resolve, reject) => {
@@ -252,9 +251,10 @@ async function readMeter(options) {
         conn.socket.off('data', onData);
         conn.socket.off('error', onError);
         conn.lastActive = new Date();
-        
-        console.log(`[MeterService] 收到响应: ${data.toString('hex').toUpperCase().match(/.{1,2}/g).join(' ')}`);
-        
+
+        const dataHex = data.toString('hex').toUpperCase().match(/.{1,2}/g).join(' ');
+        debug(`收到响应: ${dataHex}`);
+
         const result = parseModbusResponse(data);
         if (result) {
           resolve(result);
@@ -276,10 +276,11 @@ async function readMeter(options) {
     });
 
     const result = await readPromise;
+    debug(`读取成功:`, result);
     return result;
 
   } catch (error) {
-    console.error(`[MeterService] 读取失败:`, error.message);
+    debug(`读取失败:`, error.message);
     return {
       success: false,
       error: error.message || '读取失败'
@@ -291,6 +292,7 @@ async function readMeter(options) {
  * 检查连接状态
  */
 async function checkConnection(host, port, timeout = 3000) {
+  debug('=== 检查连接 ===', { host, port, timeout });
   try {
     const conn = await getConnection(host, port, timeout);
     return {
@@ -317,23 +319,47 @@ function closeAllConnections() {
         try {
           conn.socket.destroy();
         } catch (err) {
-          console.error(`[MeterService] 关闭连接 ${key} 失败:`, err.message);
+          debug(`关闭连接 ${key} 失败:`, err.message);
         }
       }
     }
     connections.clear();
-    console.log('[MeterService] 已关闭所有连接');
+    debug('已关闭所有连接');
     return { success: true };
   } catch (error) {
-    console.error('[MeterService] 关闭连接时出错:', error.message);
+    debug('关闭连接时出错:', error.message);
     return { success: false, error: error.message };
+  }
+}/**
+ * 预热连接（提前建立连接，减少第一次读取延迟）
+ */
+async function warmupConnection(host, port) {
+  const key = `${host}:${port}`;
+  if (connections.has(key)) {
+    const conn = connections.get(key);
+    if (conn.connected) {
+      debug(`连接已预热: ${key}`);
+      return;
+    }
+  }
+
+  try {
+    debug(`预热连接: ${key}`);
+    await getConnection(host, port, 3000);
+    debug(`预热成功: ${key}`);
+  } catch (err) {
+    debug(`预热失败: ${key} - ${err.message}`);
   }
 }
 
+/**
+ * 导出函数
+ */
 module.exports = {
   readMeter,
   checkConnection,
   closeAllConnections,
+  warmupConnection,
   buildReadFrame,
   parseModbusResponse
 };
