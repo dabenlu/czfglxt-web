@@ -2,7 +2,8 @@ directories:
   output: release
   buildResources: build
 appId: com.dbl.rental.management
-productName: DBL出租房管理系统V1.0
+productName: DBL出租房管理系统 V1.1
+copyright: Copyright © 2026 DBL. All rights reserved.
 files:
   - filter:
       - dist
