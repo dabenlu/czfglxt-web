@@ -38,10 +38,10 @@ function resolveDistPath() {
 }
 
 // 读取 package.json 版本号（用于 IPC 获取版本号）
-let APP_VERSION = '1.2.0';
+let APP_VERSION = '1.3.0';
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf-8'));
-  APP_VERSION = pkg.version || '1.2.0';
+  APP_VERSION = pkg.version || '1.3.0';
 } catch (e) {
   console.log('[Main] 无法读取 package.json:', e.message);
 }

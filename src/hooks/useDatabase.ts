@@ -89,8 +89,7 @@ export const useDatabaseInit = () => {
 let saveTimeout: ReturnType<typeof setTimeout> | null = null;
 
 export const useDatabaseSync = () => {
-  const appState = useAppStore();
-  const authState = useAuthStore();
+  // 使用浅层订阅来监听状态变化
   const isActivated = useAuthStore((state) => state.isActivated);
   
   // 监听isActivated变化，更新settings缓存
@@ -113,51 +112,58 @@ export const useDatabaseSync = () => {
     }
   }, []);
   
+  // 使用 Zustand 的 subscribe 来监听状态变化
   useEffect(() => {
     if (!isDataLoaded) return;
-    if (isSyncing) return;
     
-    if (saveTimeout) {
-      clearTimeout(saveTimeout);
-    }
-    
-    saveTimeout = setTimeout(async () => {
-      try {
-        isSyncing = true;
-        console.log('[DB Sync] Saving data...');
-        await dbService.importAll({
-          properties: appState.properties,
-          tenants: appState.tenants,
-          contracts: appState.contracts,
-          rentRecords: appState.rentRecords,
-          equipment: appState.equipment,
-          maintenanceRecords: appState.maintenanceRecords,
-          utilityBills: appState.utilityBills,
-          rentReceipts: appState.rentReceipts,
-          contractTemplates: appState.contractTemplates,
-          smartMeters: appState.smartMeters,
-          meterReadings: appState.meterReadings,
-          meterReadingRules: appState.meterReadingRules,
-          landlords: appState.landlords,
-          feeSettings: appState.feeSettings,
-          billGenerationRules: appState.billGenerationRules,
-          users: authState.users,
-          settings: settings, // 包含settings数据
-        });
-        console.log('[DB Sync] Save complete');
-        isSyncing = false;
-      } catch (err) {
-        console.error('[DB Sync] Failed:', err);
-        isSyncing = false;
+    const unsubscribe = useAppStore.subscribe(() => {
+      if (isSyncing) return;
+      
+      if (saveTimeout) {
+        clearTimeout(saveTimeout);
       }
-    }, 1000);
+      
+      saveTimeout = setTimeout(async () => {
+        try {
+          isSyncing = true;
+          console.log('[DB Sync] Saving data...');
+          const appState = useAppStore.getState();
+          const authState = useAuthStore.getState();
+          await dbService.importAll({
+            properties: appState.properties,
+            tenants: appState.tenants,
+            contracts: appState.contracts,
+            rentRecords: appState.rentRecords,
+            equipment: appState.equipment,
+            maintenanceRecords: appState.maintenanceRecords,
+            utilityBills: appState.utilityBills,
+            rentReceipts: appState.rentReceipts,
+            contractTemplates: appState.contractTemplates,
+            smartMeters: appState.smartMeters,
+            meterReadings: appState.meterReadings,
+            meterReadingRules: appState.meterReadingRules,
+            landlords: appState.landlords,
+            feeSettings: appState.feeSettings,
+            billGenerationRules: appState.billGenerationRules,
+            users: authState.users,
+            settings: settings,
+          });
+          console.log('[DB Sync] Save complete');
+          isSyncing = false;
+        } catch (err) {
+          console.error('[DB Sync] Failed:', err);
+          isSyncing = false;
+        }
+      }, 1000);
+    });
     
     return () => {
+      unsubscribe();
       if (saveTimeout) {
         clearTimeout(saveTimeout);
       }
     };
-  }, [appState, authState, settings]);
+  }, []);
 };
 
 export const forceSaveToDatabase = async () => {
