@@ -79,7 +79,7 @@ const UtilityTooltip = ({ active, payload, label }: TooltipProps) => {
   return null;
 };
 
-// 性能指标组件
+// Performance metrics cards with responsive grid
 const MetricsCards = React.memo(({ 
   totalProperties, 
   totalTenants, 
@@ -95,7 +95,7 @@ const MetricsCards = React.memo(({
   pendingRent: number;
   pendingMaintenance: number;
 }) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
     <div className="bg-white p-6 rounded-lg shadow-md">
       <div className="flex items-center justify-between">
         <div>
@@ -190,10 +190,10 @@ const RentChart = React.memo(({
   const availableYears = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
-      <div className="flex items-center justify-between mb-4">
+    <div className="bg-white p-4 md:p-6 rounded-lg shadow-md">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-2">
         <h3 className="text-lg font-semibold text-gray-800">租金收入趋势</h3>
-        <TrendingUp size={20} className="text-blue-600" />
+        <TrendingUp size={20} className="text-blue-600 hidden sm:block" />
       </div>
       <Suspense fallback={<div className="h-64 bg-gray-50 rounded animate-pulse" />}>
         <ResponsiveContainer width="100%" height={300}>
@@ -212,26 +212,25 @@ const RentChart = React.memo(({
         </ResponsiveContainer>
       </Suspense>
       
-      <div className="mt-4 flex justify-center">
-        <div className="flex items-center">
-          <label htmlFor="year-select" className="mr-2 text-gray-600">年份：</label>
-          <select
-            id="year-select"
-            value={selectedRentYear}
-            onChange={(e) => setSelectedRentYear(Number(e.target.value))}
-            className="border border-gray-300 rounded-md px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
+      {/* Responsive year selector */}
+      <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2">
+        <label htmlFor="year-select" className="text-gray-600">年份：</label>
+        <select
+          id="year-select"
+          value={selectedRentYear}
+          onChange={(e) => setSelectedRentYear(Number(e.target.value))}
+          className="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 touch-manipulation min-h-[44px]"
+        >
             {availableYears.map((year: number) => (
               <option key={year} value={year}>{year}年</option>
             ))}
           </select>
-        </div>
       </div>
     </div>
   );
 });
 
-// 待办事项组件
+// Todo list component with responsive layout
 const TodoList = React.memo(({ todoItems }: {
   todoItems: Array<{
     id: string;
@@ -239,16 +238,16 @@ const TodoList = React.memo(({ todoItems }: {
     status: string;
   }>;
 }) => (
-  <div className="bg-white p-6 rounded-lg shadow-md">
+  <div className="bg-white p-4 md:p-6 rounded-lg shadow-md">
     <h3 className="text-lg font-semibold text-gray-800 mb-4">待办事项</h3>
     <div className="space-y-3">
       {todoItems.map((item) => (
-        <div key={item.id} className="flex items-center justify-between p-3 border rounded-md">
+        <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 border rounded-md gap-2">
           <span className="flex items-center">
-            <input type="checkbox" className="mr-3" />
-            {item.title}
+            <input type="checkbox" className="mr-3 h-5 w-5 touch-manipulation" />
+            <span className="text-sm">{item.title}</span>
           </span>
-          <span className={`text-xs px-2 py-1 rounded-full ${item.status === '已完成' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+          <span className={`text-xs px-2 py-1 rounded-full whitespace-nowrap ${item.status === '已完成' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
             {item.status}
           </span>
         </div>
@@ -291,10 +290,10 @@ const UtilityChart = React.memo(({
   const availableYears = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
-      <div className="flex items-center justify-between mb-4">
+    <div className="bg-white p-4 md:p-6 rounded-lg shadow-md">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-2">
         <h3 className="text-lg font-semibold text-gray-800">水电趋势</h3>
-        <TrendingUp size={20} className="text-blue-600" />
+        <TrendingUp size={20} className="text-blue-600 hidden sm:block" />
       </div>
       <Suspense fallback={<div className="h-64 bg-gray-50 rounded animate-pulse" />}>
         <ResponsiveContainer width="100%" height={300}>
@@ -309,20 +308,19 @@ const UtilityChart = React.memo(({
         </ResponsiveContainer>
       </Suspense>
       
-      <div className="mt-4 flex justify-center">
-        <div className="flex items-center">
-          <label htmlFor="utility-year-select" className="mr-2 text-gray-600">年份：</label>
-          <select
-            id="utility-year-select"
-            value={selectedUtilityYear}
-            onChange={(e) => setSelectedUtilityYear(Number(e.target.value))}
-            className="border border-gray-300 rounded-md px-3 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
+      {/* Responsive year selector */}
+      <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2">
+        <label htmlFor="utility-year-select" className="text-gray-600">年份：</label>
+        <select
+          id="utility-year-select"
+          value={selectedUtilityYear}
+          onChange={(e) => setSelectedUtilityYear(Number(e.target.value))}
+          className="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 touch-manipulation min-h-[44px]"
+        >
             {availableYears.map((year: number) => (
               <option key={year} value={year}>{year}年</option>
             ))}
           </select>
-        </div>
       </div>
     </div>
   );
@@ -337,10 +335,10 @@ const OccupancyRate = React.memo(({ occupiedProperties, totalProperties, vacantP
   const percentage = totalProperties > 0 ? Math.round((occupiedProperties / totalProperties) * 100) : 0;
   
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md">
+    <div className="bg-white p-4 md:p-6 rounded-lg shadow-md">
       <h3 className="text-lg font-semibold text-gray-800 mb-4">入住率</h3>
-      <div className="flex flex-col items-center justify-center h-64">
-        <div className="relative w-40 h-40 mb-4">
+      <div className="flex flex-col items-center justify-center min-h-[256px]">
+        <div className="relative w-32 sm:w-40 h-32 sm:h-40 mb-4">
           <svg className="w-full h-full" viewBox="0 0 100 100">
             <circle
               cx="50"
@@ -364,13 +362,13 @@ const OccupancyRate = React.memo(({ occupiedProperties, totalProperties, vacantP
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-4xl font-bold text-gray-800">
+            <span className="text-3xl sm:text-4xl font-bold text-gray-800">
               {percentage}%
             </span>
-            <span className="text-sm text-gray-500">当前入住率</span>
+            <span className="text-xs sm:text-sm text-gray-500">当前入住率</span>
           </div>
         </div>
-        <div className="w-full space-y-2">
+        <div className="w-full space-y-2 max-w-xs">
           <div className="flex justify-between text-sm">
             <span>总房源</span>
             <span className="font-semibold">{totalProperties}</span>
@@ -595,12 +593,12 @@ const Dashboard: React.FC = () => {
           ))}
         </div>
         
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
           <ChartSkeleton />
           <TodoSkeleton />
         </div>
         
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           <ChartSkeleton />
           <CircularProgressSkeleton />
         </div>
@@ -615,7 +613,7 @@ const Dashboard: React.FC = () => {
         <p className="text-gray-600">系统概览</p>
       </div>
 
-      <Suspense fallback={<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"><CardSkeleton /><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>}>
+      <Suspense fallback={<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6"><CardSkeleton /><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>}>
         <MetricsCards 
           totalProperties={totalProperties}
           totalTenants={totalTenants}
@@ -626,7 +624,7 @@ const Dashboard: React.FC = () => {
         />
       </Suspense>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
         <Suspense fallback={<ChartSkeleton />}>
           <RentChart 
             rentStats={rentStats}
@@ -640,7 +638,7 @@ const Dashboard: React.FC = () => {
         </Suspense>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
         <Suspense fallback={<ChartSkeleton />}>
           <UtilityChart 
             utilityStats={utilityStats}

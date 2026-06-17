@@ -1,25 +1,19 @@
 {
   "name": "dbl-rental-management-system",
   "private": true,
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "DBL出租房管理系统",
   "author": "Your Name",
-  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "check": "tsc -b --noEmit",
-    "electron:dev": "npm run build && cross-env NODE_ENV=development electron .",
-    "electron:build": "npm run build && electron-builder",
-    "electron:build:win": "npm run build && electron-builder --win",
-    "electron:build:mac": "npm run build && electron-builder --mac",
-    "electron:build:linux": "npm run build && electron-builder --linux",
     "git:status": "git status",
     "git:diff": "git diff",
     "git:add": "git add .",
-    "git:add:code": "git add src/ electron/ scripts/",
+    "git:add:code": "git add src/",
     "git:add:config": "git add package.json package-lock.json tsconfig.json vite.config.ts tailwind.config.js eslint.config.js index.html",
     "git:add:docs": "git add *.md",
     "git:commit": "git commit -m",
@@ -30,10 +24,9 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "better-sqlite3": "^12.11.1",
+    "@types/axios": "^0.9.36",
+    "axios": "^1.18.0",
     "clsx": "^2.1.1",
-    "cors": "^2.8.5",
-    "express": "^4.21.0",
     "lucide-react": "^0.511.0",
     "mammoth": "^1.12.0",
     "react": "^18.3.1",
@@ -47,19 +40,12 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
-    "@electron/rebuild": "^4.0.4",
     "@eslint/js": "^9.25.0",
-    "@types/better-sqlite3": "^7.6.13",
-    "@types/node": "^22.15.30",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.4.1",
     "autoprefixer": "^10.4.21",
     "babel-plugin-react-dev-locator": "^1.0.0",
-    "cross-env": "^7.0.3",
-    "electron": "^29.0.0",
-    "electron-builder": "^24.13.3",
-    "electron-rebuild": "^3.2.9",
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
@@ -72,61 +58,5 @@
     "vite": "^6.3.5",
     "vite-plugin-trae-solo-badge": "^1.0.0",
     "vite-tsconfig-paths": "^5.1.4"
-  },
-  "build": {
-    "appId": "com.dbl.rental.management",
-    "productName": "DBL出租房管理系统",
-    "copyright": "Copyright © 2026 DBL. All rights reserved.",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist",
-      "electron",
-      "package.json",
-      "node_modules/better-sqlite3/**/*"
-    ],
-    "asar": true,
-    "asarUnpack": [
-      "node_modules/better-sqlite3/**/*"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "public/icon.ico"
-    },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
-        }
-      ],
-      "icon": "public/icon.ico"
-    },
-    "linux": {
-      "target": [
-        {
-          "target": "AppImage",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "public/icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
   }
 }

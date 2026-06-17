@@ -5,7 +5,7 @@ import { generateBillsForMonth } from './billing';
 
 // 任务调度器类
 class Scheduler {
-  private tasks: Map<string, NodeJS.Timeout> = new Map();
+  private tasks: Map<string, ReturnType<typeof setTimeout>> = new Map();
   private isRunning: boolean = false;
 
   // 启动调度器

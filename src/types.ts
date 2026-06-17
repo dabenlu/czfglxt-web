@@ -178,26 +178,26 @@ export interface NewUserInput {
   role?: UserRole;
 }
 
-// 登录状态类型
+// Login state type (used by authStore)
 export interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   users: User[];
-  isActivated: boolean;
-  activate: (registrationCode: string) => Promise<boolean>;
-  setIsActivated: (activated: boolean) => void;
-  initActivatedStatus: () => Promise<void>;
-  login: (username: string, password: string) => boolean;
+  loading: boolean;
+  error: string | null;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   addUser: (user: NewUserInput) => void;
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => boolean;
   setUsers: (users: User[]) => void;
+  initAuth: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
   getUserPermissions: () => string[];
   isAdmin: () => boolean;
   isManager: () => boolean;
   isStaff: () => boolean;
+  clearError: () => void;
 }
 
 // 智能水电表类型

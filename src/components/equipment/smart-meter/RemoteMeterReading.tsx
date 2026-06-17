@@ -38,29 +38,6 @@ const RemoteMeterReading: React.FC<RemoteMeterReadingProps> = ({
   useEffect(() => {
     isMountedRef.current = true;
 
-    // 预热连接：在组件加载时提前建立与网关的连接
-    const warmupGateways = async () => {
-      const gateways = new Set<string>();
-      smartMeters.forEach(m => {
-        if (m.ipAddress && m.port) {
-          gateways.add(`${m.ipAddress}:${m.port}`);
-        }
-      });
-
-      for (const addr of gateways) {
-        const [host, port] = addr.split(':');
-        try {
-          if (typeof window !== 'undefined' && (window as any).electronDB?.warmupConnection) {
-            await (window as any).electronDB.warmupConnection(host, parseInt(port));
-          }
-        } catch (err) {
-          console.log('连接预热失败:', addr);
-        }
-      }
-    };
-
-    warmupGateways();
-
     return () => {
       isMountedRef.current = false;
       timeoutIdsRef.current.forEach(t => clearTimeout(t));

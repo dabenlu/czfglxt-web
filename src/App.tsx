@@ -2,8 +2,7 @@ import React, { useEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { scheduler } from './utils/scheduler';
-import { useDatabaseInit, useDatabaseSync } from './hooks/useDatabase';
-import Activate from './pages/Activate';
+import { useDatabaseInit } from './hooks/useDatabase';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Properties from './pages/Properties';
@@ -19,17 +18,8 @@ import BackupRestore from './pages/BackupRestore';
 import Layout from './components/Layout';
 
 const App: React.FC = () => {
-  const { isAuthenticated, isActivated, initActivatedStatus } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const { isInitialized } = useDatabaseInit();
-
-  useDatabaseSync();
-
-  // 数据库初始化完成后，恢复激活状态
-  useEffect(() => {
-    if (isInitialized) {
-      initActivatedStatus();
-    }
-  }, [isInitialized, initActivatedStatus]);
 
   useEffect(() => {
     scheduler.start();
@@ -49,13 +39,6 @@ const App: React.FC = () => {
     );
   }
 
-  const ActivatedRoute = ({ children }: { children: React.ReactNode }) => {
-    if (!isActivated) {
-      return <Navigate to="/activate" />;
-    }
-    return <>{children}</>;
-  };
-
   const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     if (!isAuthenticated) {
       return <Navigate to="/login" />;
@@ -66,133 +49,110 @@ const App: React.FC = () => {
   return (
     <Router>
       <Routes>
-        <Route path="/activate" element={<Activate />} />
         <Route 
           path="/login" 
           element={
-            <ActivatedRoute>
-              <Login />
-            </ActivatedRoute>
+            isAuthenticated ? <Navigate to="/" /> : <Login />
           } 
         />
         <Route 
           path="/" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <Dashboard />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <Dashboard />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/properties" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <Properties />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <Properties />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/tenants" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <Tenants />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <Tenants />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/contracts" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <Contracts />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <Contracts />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/contract-templates" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <ContractTemplates />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <ContractTemplates />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/rent" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <Rent />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <Rent />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/meter-reading" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <MeterReading />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <MeterReading />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/equipment" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <Equipment />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <Equipment />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/users" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <Users />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <Users />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
         <Route 
           path="/backup-restore" 
           element={
-            <ActivatedRoute>
-              <ProtectedRoute>
-                <Layout>
-                  <BackupRestore />
-                </Layout>
-              </ProtectedRoute>
-            </ActivatedRoute>
+            <ProtectedRoute>
+              <Layout>
+                <BackupRestore />
+              </Layout>
+            </ProtectedRoute>
           } 
         />
 

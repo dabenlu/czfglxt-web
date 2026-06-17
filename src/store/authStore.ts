@@ -1,189 +1,194 @@
 import { create } from 'zustand';
-import { AuthState, User, UserRole, NewUserInput } from '../types';
-import { dbService } from '../services/dbService';
+import { User, UserRole, NewUserInput } from '../types';
+import { login as apiLogin, logout as apiLogout, getCurrentUser } from '../api/auth';
+import { getToken, removeToken } from '../api/client';
 
-// 简单密码哈希（桌面应用场景）
-const SALT = 'dbl-rental-2024';
-const hashPassword = (password: string): string => {
-  return btoa(SALT + ':' + password);
-};
-const verifyPassword = (inputPassword: string, hashedPassword: string): boolean => {
-  return hashPassword(inputPassword) === hashedPassword;
-};
-
-// 简单字符串哈希（用于激活码验证）
-const hashCode = (str: string): string => {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32-bit integer
-  }
-  return hash.toString(36);
-};
-
-// 权限定义
+// Permission definition
 export interface Permission {
   name: string;
   description: string;
 }
 
-// 角色权限映射
+// Role permissions mapping
 const rolePermissions: Record<UserRole, Permission[]> = {
   admin: [
-    { name: 'user:manage', description: '管理用户' },
-    { name: 'user:delete', description: '删除用户' },
-    { name: 'property:manage', description: '管理房源' },
-    { name: 'property:delete', description: '删除房源' },
-    { name: 'tenant:manage', description: '管理租户' },
-    { name: 'tenant:delete', description: '删除租户' },
-    { name: 'rent:manage', description: '管理租金' },
-    { name: 'rent:delete', description: '删除租金记录' },
-    { name: 'maintenance:manage', description: '管理维护' },
-    { name: 'maintenance:delete', description: '删除维护记录' },
-    { name: 'contract:manage', description: '管理合同' },
-    { name: 'contract:delete', description: '删除合同' },
-    { name: 'utility:manage', description: '管理水电费' },
-    { name: 'utility:delete', description: '删除水电费账单' },
-    { name: 'setting:manage', description: '管理设置' },
+    { name: 'user:manage', description: 'Manage users' },
+    { name: 'user:delete', description: 'Delete users' },
+    { name: 'property:manage', description: 'Manage properties' },
+    { name: 'property:delete', description: 'Delete properties' },
+    { name: 'tenant:manage', description: 'Manage tenants' },
+    { name: 'tenant:delete', description: 'Delete tenants' },
+    { name: 'rent:manage', description: 'Manage rent' },
+    { name: 'rent:delete', description: 'Delete rent records' },
+    { name: 'maintenance:manage', description: 'Manage maintenance' },
+    { name: 'maintenance:delete', description: 'Delete maintenance records' },
+    { name: 'contract:manage', description: 'Manage contracts' },
+    { name: 'contract:delete', description: 'Delete contracts' },
+    { name: 'utility:manage', description: 'Manage utilities' },
+    { name: 'utility:delete', description: 'Delete utility bills' },
+    { name: 'setting:manage', description: 'Manage settings' },
   ],
   manager: [
-    { name: 'property:manage', description: '管理房源' },
-    { name: 'tenant:manage', description: '管理租户' },
-    { name: 'rent:manage', description: '管理租金' },
-    { name: 'maintenance:manage', description: '管理维护' },
-    { name: 'contract:manage', description: '管理合同' },
-    { name: 'utility:manage', description: '管理水电费' },
+    { name: 'property:manage', description: 'Manage properties' },
+    { name: 'tenant:manage', description: 'Manage tenants' },
+    { name: 'rent:manage', description: 'Manage rent' },
+    { name: 'maintenance:manage', description: 'Manage maintenance' },
+    { name: 'contract:manage', description: 'Manage contracts' },
+    { name: 'utility:manage', description: 'Manage utilities' },
   ],
   staff: [
-    { name: 'tenant:view', description: '查看租户' },
-    { name: 'rent:view', description: '查看租金' },
-    { name: 'maintenance:create', description: '创建维护记录' },
+    { name: 'tenant:view', description: 'View tenants' },
+    { name: 'rent:view', description: 'View rent' },
+    { name: 'maintenance:create', description: 'Create maintenance records' },
   ],
 };
 
-// 初始用户数据
-const initialUsers: User[] = [
-  {
-    id: '1',
-    username: 'admin',
-    password: hashPassword('admin123'), // 使用哈希存储
-    name: '管理员',
-    phone: '13800138000',
-    email: 'admin@example.com',
-    role: 'admin',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+// Auth state interface
+export interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+  users: User[];
+  loading: boolean;
+  error: string | null;
+  login: (username: string, password: string) => Promise<boolean>;
+  logout: () => void;
+  addUser: (user: NewUserInput) => void;
+  updateUser: (user: User) => void;
+  deleteUser: (userId: string) => boolean;
+  setUsers: (users: User[]) => void;
+  initAuth: () => Promise<void>;
+  hasPermission: (permission: string) => boolean;
+  getUserPermissions: () => string[];
+  isAdmin: () => boolean;
+  isManager: () => boolean;
+  isStaff: () => boolean;
+  clearError: () => void;
+}
+
+// Auth store
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  user: null,
+  isAuthenticated: false,
+  users: [],
+  loading: false,
+  error: null,
+
+  // Login function - calls API and stores token
+  login: async (username: string, password: string): Promise<boolean> => {
+    set({ loading: true, error: null });
+    try {
+      const { token, user } = await apiLogin(username, password);
+      // Token is stored by apiLogin via setToken in client
+      set({ user, isAuthenticated: true, loading: false, error: null });
+      return true;
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Login failed';
+      set({ loading: false, error: errorMessage });
+      return false;
+    }
   },
-];
 
-// 登录状态管理
-export const useAuthStore = create<AuthState>()(
-  (set, get) => ({
-      user: null,
-      isAuthenticated: false,
-      users: initialUsers,
-      isActivated: true, // 默认已激活，取消注册码功能
-      activate: async (_registrationCode) => {
-        // 已取消注册码功能，直接返回成功
-        set({ isActivated: true });
-        await dbService.setSetting('isActivated', 'true');
-        return true;
-      },
-      setIsActivated: (_activated: boolean) => set({ isActivated: true }),
-      initActivatedStatus: async () => {
-        // 已取消注册码功能，始终设为已激活
-        set({ isActivated: true });
-      },
-      login: (username, password) => {
-        const { isActivated, users } = get();
-        if (!isActivated) {
-          return false;
-        }
+  // Logout function - clears token
+  logout: () => {
+    apiLogout();
+    set({ user: null, isAuthenticated: false, users: [] });
+  },
 
-        const user = users.find(u => u.username === username);
-        if (!user) return false;
+  // Add user to local list
+  addUser: (user: NewUserInput) => {
+    const { users } = get();
+    const newUser: User = {
+      id: Date.now().toString(),
+      username: user.username,
+      password: '', // Password not stored locally
+      name: user.name,
+      phone: user.phone,
+      email: user.email,
+      role: user.role || 'staff',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const updatedUsers = [...users, newUser];
+    set({ users: updatedUsers });
+  },
 
-        // 兼容旧密码（明文）和新密码（哈希）
-        const isMatch = verifyPassword(password, user.password) || user.password === password;
+  // Update user in local list
+  updateUser: (updatedUser: User) => {
+    const { users } = get();
+    const newUsers = users.map((user) =>
+      user.id === updatedUser.id
+        ? { ...updatedUser, updatedAt: new Date().toISOString() }
+        : user
+    );
+    set({ users: newUsers });
+  },
 
-        if (isMatch) {
-          // 如果是明文密码，自动升级为哈希
-          if (user.password === password) {
-            const updatedUsers = users.map(u =>
-              u.id === user.id ? { ...u, password: hashPassword(password) } : u
-            );
-            set({ users: updatedUsers });
-          }
-          set({ user: { ...user, password: '' }, isAuthenticated: true }); // session 中不存密码
-          return true;
-        }
-        return false;
-      },
-      logout: () => set({ user: null, isAuthenticated: false }),
-      addUser: (user: NewUserInput) => {
-        const { users } = get();
-        const newUser: User = {
-          id: Date.now().toString(),
-          username: user.username,
-          password: hashPassword(user.password), // 使用哈希存储
-          name: user.name,
-          phone: user.phone,
-          email: user.email,
-          role: user.role || 'staff', // 默认角色为staff
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        const updatedUsers = [...users, newUser];
-        set({ users: updatedUsers });
-      },
-      updateUser: (updatedUser) => {
-        const { users } = get();
-        const newUsers = users.map((user) =>
-          user.id === updatedUser.id
-            ? {
-                ...updatedUser,
-                updatedAt: new Date().toISOString(),
-              }
-            : user
-        );
-        set({ users: newUsers });
-      },
-      deleteUser: (userId) => {
-        const { users, user } = get();
-        // 不能删除当前登录用户
-        if (user?.id === userId) {
-          return false;
-        }
-        const newUsers = users.filter((u) => u.id !== userId);
-        set({ users: newUsers });
-        return true;
-      },
-      setUsers: (newUsers) => set({ users: newUsers }),
-      // 权限检查方法
-      hasPermission: (permission) => {
-        const { user } = get();
-        if (!user) return false;
-        const permissions = rolePermissions[user.role];
-        return permissions.some(p => p.name === permission);
-      },
-      getUserPermissions: () => {
-        const { user } = get();
-        if (!user) return [];
-        const permissions = rolePermissions[user.role];
-        return permissions.map(p => p.name);
-      },
-      isAdmin: () => {
-        const { user } = get();
-        return user?.role === 'admin';
-      },
-      isManager: () => {
-        const { user } = get();
-        return user?.role === 'manager';
-      },
-      isStaff: () => {
-        const { user } = get();
-        return user?.role === 'staff';
-      },
-    })
-);
+  // Delete user from local list
+  deleteUser: (userId: string): boolean => {
+    const { users, user } = get();
+    // Cannot delete current logged in user
+    if (user?.id === userId) {
+      return false;
+    }
+    const newUsers = users.filter((u) => u.id !== userId);
+    set({ users: newUsers });
+    return true;
+  },
+
+  // Set users list
+  setUsers: (newUsers: User[]) => set({ users: newUsers }),
+
+  // Initialize auth - check if token exists and validate
+  initAuth: async () => {
+    set({ loading: true });
+    const token = getToken();
+    if (!token) {
+      set({ loading: false, isAuthenticated: false });
+      return;
+    }
+    try {
+      const user = await getCurrentUser();
+      set({ user, isAuthenticated: true, loading: false });
+    } catch (error) {
+      removeToken();
+      set({ user: null, isAuthenticated: false, loading: false });
+    }
+  },
+
+  // Check if user has a specific permission
+  hasPermission: (permission: string): boolean => {
+    const { user } = get();
+    if (!user) return false;
+    const permissions = rolePermissions[user.role];
+    return permissions.some((p) => p.name === permission);
+  },
+
+  // Get all permissions for current user
+  getUserPermissions: (): string[] => {
+    const { user } = get();
+    if (!user) return [];
+    const permissions = rolePermissions[user.role];
+    return permissions.map((p) => p.name);
+  },
+
+  // Check if current user is admin
+  isAdmin: (): boolean => {
+    const { user } = get();
+    return user?.role === 'admin';
+  },
+
+  // Check if current user is manager
+  isManager: (): boolean => {
+    const { user } = get();
+    return user?.role === 'manager';
+  },
+
+  // Check if current user is staff
+  isStaff: (): boolean => {
+    const { user } = get();
+    return user?.role === 'staff';
+  },
+
+  // Clear error state
+  clearError: () => set({ error: null }),
+}));

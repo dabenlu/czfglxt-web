@@ -16,7 +16,7 @@ interface MeterStatusInfo {
 }
 
 class MeterStatusManager {
-  private statusChecks: Map<string, NodeJS.Timeout> = new Map();
+  private statusChecks: Map<string, ReturnType<typeof setTimeout>> = new Map();
   private statusInfo: Map<string, MeterStatusInfo> = new Map();
   private defaultConfig: StatusCheckConfig = {
     interval: 60000, // 默认1分钟检测一次
